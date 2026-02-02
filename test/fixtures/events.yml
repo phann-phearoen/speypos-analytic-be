@@ -1,0 +1,15 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  store: one
+  event_batch: one
+  event_type: ORDER_CREATED
+  payload: {}
+  occurred_at: 2026-02-02 16:57:28
+
+two:
+  store: two
+  event_batch: two
+  event_type: INVENTORY_ADDED
+  payload: { quantity: 1 }
+  occurred_at: 2026-02-02 16:57:28

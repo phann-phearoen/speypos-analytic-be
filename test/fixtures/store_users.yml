@@ -1,0 +1,13 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  store: one
+  email: owner@example.com
+  password_digest: $2a$12$eImiTXuWVxfM37uY4JANjQy.G8h1n44J4plqHcZ8eXKZ4wQW4Q9eG
+  role: owner
+
+two:
+  store: two
+  email: manager@example.com
+  password_digest: $2a$12$eImiTXuWVxfM37uY4JANjQy.G8h1n44J4plqHcZ8eXKZ4wQW4Q9eG
+  role: manager

@@ -1,0 +1,119 @@
+# This file is auto-generated from the current state of the database. Instead
+# of editing this file, please use the migrations feature of Active Record to
+# incrementally modify your database, and then regenerate this schema definition.
+#
+# This file is the source Rails uses to define your schema when running `bin/rails
+# db:schema:load`. When creating a new database, `bin/rails db:schema:load` tends to
+# be faster and is potentially less error prone than running all of your
+# migrations from scratch. Old migrations may fail to apply correctly if those
+# migrations use external dependencies or application code.
+#
+# It's strongly recommended that you check this file into your version control system.
+
+ActiveRecord::Schema[8.1].define(version: 2026_02_02_095735) do
+  create_table "anomaly_rules", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.boolean "enabled", default: true, null: false
+    t.string "name", null: false
+    t.string "rule_type", null: false
+    t.integer "store_id", null: false
+    t.decimal "threshold_numeric", precision: 12, scale: 4
+    t.decimal "threshold_percent", precision: 5, scale: 2
+    t.datetime "updated_at", null: false
+    t.index ["store_id", "name"], name: "index_anomaly_rules_on_store_id_and_name", unique: true
+    t.index ["store_id"], name: "index_anomaly_rules_on_store_id"
+  end
+
+  create_table "event_batches", force: :cascade do |t|
+    t.date "business_date", null: false
+    t.datetime "created_at", null: false
+    t.string "source", null: false
+    t.integer "store_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["store_id", "business_date"], name: "index_event_batches_on_store_id_and_business_date"
+    t.index ["store_id"], name: "index_event_batches_on_store_id"
+  end
+
+  create_table "events", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "event_batch_id", null: false
+    t.string "event_type", null: false
+    t.datetime "occurred_at", null: false
+    t.json "payload", default: {}, null: false
+    t.integer "store_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_batch_id"], name: "index_events_on_event_batch_id"
+    t.index ["event_type"], name: "index_events_on_event_type"
+    t.index ["store_id", "occurred_at"], name: "index_events_on_store_id_and_occurred_at"
+    t.index ["store_id"], name: "index_events_on_store_id"
+  end
+
+  create_table "ingredient_trackers", force: :cascade do |t|
+    t.string "base_unit", null: false
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.integer "store_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["store_id", "name"], name: "index_ingredient_trackers_on_store_id_and_name", unique: true
+    t.index ["store_id"], name: "index_ingredient_trackers_on_store_id"
+  end
+
+  create_table "inventory_yield_configs", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.decimal "expected_output_per_unit", precision: 12, scale: 4, null: false
+    t.integer "ingredient_tracker_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ingredient_tracker_id"], name: "index_inventory_yield_configs_on_ingredient_tracker_id"
+    t.index ["ingredient_tracker_id"], name: "index_inventory_yield_configs_on_tracker", unique: true
+  end
+
+  create_table "menu_item_projections", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "display_name", null: false
+    t.string "external_menu_item_id", null: false
+    t.integer "store_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["store_id", "external_menu_item_id"], name: "index_menu_item_projections_on_store_and_external_id", unique: true
+    t.index ["store_id"], name: "index_menu_item_projections_on_store_id"
+  end
+
+  create_table "menu_item_tracker_mappings", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "ingredient_tracker_id", null: false
+    t.integer "menu_item_projection_id", null: false
+    t.decimal "quantity", precision: 12, scale: 4, null: false
+    t.datetime "updated_at", null: false
+    t.index ["ingredient_tracker_id"], name: "index_menu_item_tracker_mappings_on_ingredient_tracker_id"
+    t.index ["menu_item_projection_id", "ingredient_tracker_id"], name: "index_menu_item_tracker_mappings_on_projection_and_tracker", unique: true
+    t.index ["menu_item_projection_id"], name: "index_menu_item_tracker_mappings_on_menu_item_projection_id"
+  end
+
+  create_table "store_users", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "email", null: false
+    t.string "password_digest", null: false
+    t.string "role", default: "owner", null: false
+    t.integer "store_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["store_id", "email"], name: "index_store_users_on_store_id_and_email", unique: true
+    t.index ["store_id"], name: "index_store_users_on_store_id"
+  end
+
+  create_table "stores", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.string "timezone", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  add_foreign_key "anomaly_rules", "stores"
+  add_foreign_key "event_batches", "stores"
+  add_foreign_key "events", "event_batches"
+  add_foreign_key "events", "stores"
+  add_foreign_key "ingredient_trackers", "stores"
+  add_foreign_key "inventory_yield_configs", "ingredient_trackers"
+  add_foreign_key "menu_item_projections", "stores"
+  add_foreign_key "menu_item_tracker_mappings", "ingredient_trackers"
+  add_foreign_key "menu_item_tracker_mappings", "menu_item_projections"
+  add_foreign_key "store_users", "stores"
+end

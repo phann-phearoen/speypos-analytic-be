@@ -1,0 +1,17 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  store: one
+  name: Yield deviation high
+  enabled: true
+  rule_type: yield_deviation
+  threshold_numeric: 9.99
+  threshold_percent: 9.99
+
+two:
+  store: two
+  name: Void rate spike
+  enabled: true
+  rule_type: unusual_void_rate
+  threshold_numeric: 9.99
+  threshold_percent: 9.99

@@ -1,0 +1,36 @@
+# SpeyPOS Cloud API
+
+Rails API backend for SpeyPOS Cloud. The system ingests append-only events from local POS installs, keeps per-store boundaries, and produces explainable, auditable analytics (no ML).
+
+## Core Principles
+- SQLite is the database of record.
+- Data is append-only and event-driven; events are immutable once stored.
+- The cloud observes/analyzes; it never controls live POS behavior.
+- Stores act as tenants; store-defined users and data never cross stores.
+- Inventory state is not tracked directly; analytics derive from events + mappings.
+- All analytics must be explainable and auditable.
+
+## Domain Model
+- Store: tenant boundary with name and timezone.
+- StoreUser: store-scoped auth users with roles and hashed passwords.
+- EventBatch: sync session (shift close, day close, manual) grouped by business date.
+- Event: append-only records with type, payload (JSON), and occurrence time.
+- IngredientTracker: owner-defined tracked ingredients with a base unit.
+- MenuItemProjection: lightweight POS menu projection for yield mapping.
+- MenuItemTrackerMapping: explicit quantity of an ingredient consumed per menu item (append-only).
+- InventoryYieldConfig: expected output per unit for a tracker (e.g., 1kg beans → 50 shots).
+- AnomalyRule: rule-based thresholds (e.g., yield deviation, unusual void rate), enabled flag.
+
+Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_REMOVED, INVENTORY_ADJUSTED.
+
+## Getting Started
+1) Install Ruby (see .ruby-version), bundler, and SQLite.
+2) Install gems: `bundle install`.
+3) Set up the database: `bin/rails db:prepare` (creates and migrates SQLite DBs).
+4) Run the test suite: `bin/rails test`.
+
+## Notes and Constraints
+- Event and mapping records are append-only at the model level to protect auditability.
+- Mapping changes should be made by adding new mappings rather than updating existing ones.
+- Menu items are projections only; orders/payments are not modeled as tables.
+- Inventory is represented via movement events, not live counts.

@@ -1,0 +1,11 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  store: one
+  business_date: 2026-02-02
+  source: shift_close
+
+two:
+  store: two
+  business_date: 2026-02-02
+  source: day_close

@@ -1,0 +1,10 @@
+class IngredientTracker < ApplicationRecord
+  belongs_to :store
+
+  has_many :menu_item_tracker_mappings, dependent: :restrict_with_error
+  has_many :menu_item_projections, through: :menu_item_tracker_mappings
+  has_one :inventory_yield_config, dependent: :restrict_with_error
+
+  validates :name, presence: true, uniqueness: { scope: :store_id, case_sensitive: false }
+  validates :base_unit, presence: true
+end
