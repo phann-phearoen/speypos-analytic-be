@@ -40,5 +40,11 @@ module SpeyposCloud
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Enable cookies for HttpOnly JWT delivery. Session store is added to
+    # provide a signed/encrypted cookie jar even though we do not use
+    # server-side sessions for auth state.
+    config.middleware.use ActionDispatch::Cookies
+    config.middleware.use ActionDispatch::Session::CookieStore, key: "_speypos_session", secure: Rails.env.production?, same_site: :lax, httponly: true
   end
 end
