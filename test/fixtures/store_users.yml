@@ -1,13 +1,19 @@
 # Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
 
-one:
+owner_main_membership:
+  id: <%= ActiveRecord::FixtureSet.identify(:owner_main_membership) %>
   store: one
-  email: owner@example.com
-  password_digest: $2a$12$eImiTXuWVxfM37uY4JANjQy.G8h1n44J4plqHcZ8eXKZ4wQW4Q9eG
+  user: owner_main
   role: owner
 
-two:
+owner_second_membership:
+  id: <%= ActiveRecord::FixtureSet.identify(:owner_second_membership) %>
   store: two
-  email: manager@example.com
-  password_digest: $2a$12$eImiTXuWVxfM37uY4JANjQy.G8h1n44J4plqHcZ8eXKZ4wQW4Q9eG
+  user: owner_two
+  role: owner
+
+manager_two_membership:
+  id: <%= ActiveRecord::FixtureSet.identify(:manager_two_membership) %>
+  store: two
+  user: manager
   role: manager

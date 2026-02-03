@@ -1,9 +1,11 @@
 class StoreUser < ApplicationRecord
+  ROLES = %w[owner manager].freeze
+
   belongs_to :store
+  belongs_to :user
 
-  has_secure_password
+  validates :role, presence: true, inclusion: { in: ROLES }
+  validates :user_id, uniqueness: { scope: :store_id }
 
-  validates :email, presence: true, uniqueness: { scope: :store_id, case_sensitive: false }
-  validates :password, presence: true, length: { minimum: 8 }, if: :password_digest_changed?
-  validates :role, presence: true
+  # A store/user pair must be unique; ownership per-store is further constrained via DB partial index.
 end

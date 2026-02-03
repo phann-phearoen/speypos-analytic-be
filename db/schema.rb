@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_02_095735) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_03_000300) do
   create_table "anomaly_rules", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.boolean "enabled", default: true, null: false
@@ -88,22 +88,47 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_02_095735) do
     t.index ["menu_item_projection_id"], name: "index_menu_item_tracker_mappings_on_menu_item_projection_id"
   end
 
+  create_table "store_clients", force: :cascade do |t|
+    t.string "api_key_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "last_seen_at"
+    t.string "name", null: false
+    t.datetime "revoked_at"
+    t.integer "store_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["api_key_digest"], name: "index_store_clients_on_api_key_digest", unique: true
+    t.index ["store_id", "name"], name: "index_store_clients_on_store_and_name", unique: true
+    t.index ["store_id"], name: "index_store_clients_on_store_id"
+  end
+
   create_table "store_users", force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.string "email", null: false
-    t.string "password_digest", null: false
     t.string "role", default: "owner", null: false
     t.integer "store_id", null: false
     t.datetime "updated_at", null: false
-    t.index ["store_id", "email"], name: "index_store_users_on_store_id_and_email", unique: true
+    t.integer "user_id", null: false
+    t.index ["store_id", "user_id"], name: "index_store_users_on_store_and_user", unique: true
     t.index ["store_id"], name: "index_store_users_on_store_id"
+    t.index ["store_id"], name: "index_store_users_on_store_id_and_email", unique: true
+    t.index ["store_id"], name: "index_store_users_on_store_owner_role", unique: true, where: "role = 'owner'"
+    t.index ["user_id"], name: "index_store_users_on_user_id"
   end
 
   create_table "stores", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name", null: false
+    t.integer "owner_user_id", null: false
     t.string "timezone", null: false
     t.datetime "updated_at", null: false
+    t.index ["owner_user_id"], name: "index_stores_on_owner_user_id", unique: true
+  end
+
+  create_table "users", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "email", null: false
+    t.string "password_digest", null: false
+    t.datetime "updated_at", null: false
+    t.index "LOWER(email)", name: "index_users_on_lower_email", unique: true
   end
 
   add_foreign_key "anomaly_rules", "stores"
@@ -115,5 +140,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_02_095735) do
   add_foreign_key "menu_item_projections", "stores"
   add_foreign_key "menu_item_tracker_mappings", "ingredient_trackers"
   add_foreign_key "menu_item_tracker_mappings", "menu_item_projections"
+  add_foreign_key "store_clients", "stores"
   add_foreign_key "store_users", "stores"
+  add_foreign_key "store_users", "users"
+  add_foreign_key "stores", "users", column: "owner_user_id"
 end

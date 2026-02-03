@@ -3,7 +3,9 @@
 one:
   name: Main Store
   timezone: UTC
+  owner_user: owner_main
 
 two:
   name: Second Store
   timezone: Asia/Phnom_Penh
+  owner_user: owner_two
