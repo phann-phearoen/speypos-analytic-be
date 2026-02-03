@@ -1,0 +1,42 @@
+class StoresController < ApplicationController
+  before_action :authenticate_user!
+  before_action :set_store, only: :show
+
+  def create
+    store = nil
+
+    Store.transaction do
+      store = Store.new(store_params)
+      store.owner_user = current_user
+      store.save!
+    end
+
+    render json: store_payload(store), status: :created
+  rescue ActiveRecord::RecordInvalid => e
+    render json: { error: "invalid_store", details: store&.errors&.full_messages || [e.message] }, status: :unprocessable_entity
+  end
+
+  def show
+    require_store_member!(@store)
+    render json: store_payload(@store), status: :ok
+  end
+
+  private
+
+  def set_store
+    @store = Store.find(params[:id])
+  end
+
+  def store_params
+    params.require(:store).permit(:name, :timezone)
+  end
+
+  def store_payload(store)
+    {
+      id: store.id,
+      name: store.name,
+      timezone: store.timezone,
+      owner_user_id: store.owner_user_id
+    }
+  end
+end

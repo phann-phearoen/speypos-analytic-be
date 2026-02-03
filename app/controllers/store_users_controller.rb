@@ -1,0 +1,40 @@
+class StoreUsersController < ApplicationController
+  before_action :authenticate_user!
+  before_action :set_store
+
+  def create
+    require_store_owner!(@store)
+
+    role = store_user_params[:role].presence || "manager"
+    if role == "owner"
+      return render json: { error: "invalid_role", message: "Owner role is set during store creation only" }, status: :unprocessable_entity
+    end
+
+    membership = @store.store_users.new(user_id: store_user_params[:user_id], role: role)
+
+    if membership.save
+      render json: store_user_payload(membership), status: :created
+    else
+      render json: { error: "invalid_store_user", details: membership.errors.full_messages }, status: :unprocessable_entity
+    end
+  end
+
+  private
+
+  def set_store
+    @store = Store.find(params[:store_id])
+  end
+
+  def store_user_params
+    params.require(:store_user).permit(:user_id, :role)
+  end
+
+  def store_user_payload(membership)
+    {
+      id: membership.id,
+      store_id: membership.store_id,
+      user_id: membership.user_id,
+      role: membership.role
+    }
+  end
+end
