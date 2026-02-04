@@ -1,16 +1,17 @@
+<% require "bcrypt" %>
 # Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
 
 owner_main:
   id: <%= ActiveRecord::FixtureSet.identify(:owner_main) %>
   email: owner@example.com
-  password_digest: $2a$12$eImiTXuWVxfM37uY4JANjQy.G8h1n44J4plqHcZ8eXKZ4wQW4Q9eG
+  password_digest: <%= BCrypt::Password.create("password123", cost: 4) %>
 
 owner_two:
   id: <%= ActiveRecord::FixtureSet.identify(:owner_two) %>
   email: owner2@example.com
-  password_digest: $2a$12$eImiTXuWVxfM37uY4JANjQy.G8h1n44J4plqHcZ8eXKZ4wQW4Q9eG
+  password_digest: <%= BCrypt::Password.create("password123", cost: 4) %>
 
 manager:
   id: <%= ActiveRecord::FixtureSet.identify(:manager) %>
   email: manager@example.com
-  password_digest: $2a$12$eImiTXuWVxfM37uY4JANjQy.G8h1n44J4plqHcZ8eXKZ4wQW4Q9eG
+  password_digest: <%= BCrypt::Password.create("password123", cost: 4) %>

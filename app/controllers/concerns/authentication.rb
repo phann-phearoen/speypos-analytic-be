@@ -2,7 +2,7 @@ module Authentication
   extend ActiveSupport::Concern
 
   included do
-    attr_reader :current_user
+    attr_reader :current_user, :current_store_client
 
     rescue_from AuthenticationError, with: :render_unauthorized
     rescue_from AuthorizationError, with: :render_forbidden
@@ -17,6 +17,28 @@ module Authentication
     raise AuthenticationError, "User not found" unless @current_user
   end
 
+  def authenticate_store_client!(store_id: params[:store_id])
+    api_key = api_key_header
+    raise AuthenticationError, "Missing API key" if api_key.blank?
+    raise AuthenticationError, "Missing store scope" if store_id.blank?
+
+    client = StoreClient.find_by(store_id: store_id, api_key_digest: StoreClient.digest(api_key))
+    raise AuthenticationError, "Invalid API key" unless client
+    raise AuthenticationError, "Client revoked" if client.revoked_at.present?
+
+    @current_store_client = client
+    client.touch(:last_seen_at)
+  end
+
+  def authenticate_ingest_actor!(store)
+    if api_key_header.present?
+      authenticate_store_client!(store_id: store.id)
+    else
+      authenticate_user!
+      require_store_member!(store)
+    end
+  end
+
   private
 
   def bearer_token
@@ -29,6 +51,10 @@ module Authentication
 
   def cookie_token
     cookies.encrypted[:auth_token]
+  end
+
+  def api_key_header
+    request.headers["X-Api-Key"].presence
   end
 
   def set_auth_cookie!(token, expires: 1.week.from_now)

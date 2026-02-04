@@ -1,0 +1,16 @@
+<% require "digest" %>
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+main_client:
+  store: one
+  name: POS Alpha
+  api_key_digest: <%= Digest::SHA256.hexdigest("main-api-key") %>
+  revoked_at: 
+  last_seen_at: 
+
+second_client:
+  store: two
+  name: POS Beta
+  api_key_digest: <%= Digest::SHA256.hexdigest("second-api-key") %>
+  revoked_at: 
+  last_seen_at: 

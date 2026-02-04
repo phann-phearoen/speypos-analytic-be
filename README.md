@@ -20,8 +20,23 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 - MenuItemTrackerMapping: explicit quantity of an ingredient consumed per menu item (append-only).
 - InventoryYieldConfig: expected output per unit for a tracker (e.g., 1kg beans → 50 shots).
 - AnomalyRule: rule-based thresholds (e.g., yield deviation, unusual void rate), enabled flag.
+- StoreClient: POS credential with per-store API key (digest only), used for ingest-only access.
 
 Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_REMOVED, INVENTORY_ADJUSTED.
+
+## Authentication
+- Users (owners/managers) authenticate via JWT set in an HttpOnly cookie; store membership gates access.
+- POS clients authenticate with a per-store API key via `X-Api-Key`; keys are stored as SHA256 digests and can be rotated, immediately revoking the prior key.
+
+## POS Ingestion Endpoints
+- Store clients (owner-only management):
+	- `POST /stores/:store_id/clients` create a client and return the plaintext API key once.
+	- `GET /stores/:store_id/clients` and `GET /stores/:store_id/clients/:id` list/show clients (no digests exposed).
+	- `POST /stores/:store_id/clients/:id/rotate` rotates the key and returns the new plaintext key; old key stops working immediately.
+- Event ingestion (POS API key or store member JWT):
+	- `POST /stores/:store_id/event_batches` create a batch with `business_date` and `source` (shift_close, day_close, manual).
+	- `POST /stores/:store_id/event_batches/:event_batch_id/events` append events with `event_type`, `payload` (JSON), and `occurred_at` (UTC).
+	- `GET /stores/:store_id/event_batches` and `GET /stores/:store_id/event_batches/:id` provide batch summaries (include events on show) for the same store only.
 
 ## Getting Started
 1) Install Ruby (see .ruby-version), bundler, and SQLite.

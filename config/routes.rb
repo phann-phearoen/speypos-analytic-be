@@ -11,6 +11,14 @@ Rails.application.routes.draw do
   delete "auth/logout", to: "auth#logout"
 
   resources :stores, only: %i[create show] do
+    resources :store_clients, path: "clients", only: %i[index create show] do
+      post :rotate, on: :member
+    end
+
+    resources :event_batches, only: %i[index create show] do
+      resources :events, only: %i[index create]
+    end
+
     resources :store_users, only: :create, path: "users"
   end
 end
