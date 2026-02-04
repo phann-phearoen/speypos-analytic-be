@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_03_000300) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_04_000100) do
   create_table "anomaly_rules", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.boolean "enabled", default: true, null: false
@@ -109,7 +109,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_03_000300) do
     t.integer "user_id", null: false
     t.index ["store_id", "user_id"], name: "index_store_users_on_store_and_user", unique: true
     t.index ["store_id"], name: "index_store_users_on_store_id"
-    t.index ["store_id"], name: "index_store_users_on_store_id_and_email", unique: true
     t.index ["store_id"], name: "index_store_users_on_store_owner_role", unique: true, where: "role = 'owner'"
     t.index ["user_id"], name: "index_store_users_on_user_id"
   end
