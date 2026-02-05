@@ -17,6 +17,7 @@ require "rails/test_unit/railtie"
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
+require_relative "../lib/request_logger"
 
 module SpeyposCloud
   class Application < Rails::Application
@@ -36,6 +37,8 @@ module SpeyposCloud
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
 
+    config.autoload_paths << Rails.root.join("lib")
+
     # Only loads a smaller set of middleware suitable for API only apps.
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
@@ -46,5 +49,6 @@ module SpeyposCloud
     # server-side sessions for auth state.
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use ActionDispatch::Session::CookieStore, key: "_speypos_session", secure: Rails.env.production?, same_site: :lax, httponly: true
+    config.middleware.insert_after ActionDispatch::RequestId, RequestLogger
   end
 end

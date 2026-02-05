@@ -10,11 +10,18 @@ class EventsController < ApplicationController
 
   def create
     event = @event_batch.events.new(event_params.merge(store: @store))
+    payload = ingest_payload(action: "event.create", event_batch_id: @event_batch.id)
 
-    if event.save
-      render json: event_payload(event), status: :created
-    else
-      render json: { error: "invalid_event", details: event.errors.full_messages }, status: :unprocessable_entity
+    ActiveSupport::Notifications.instrument("ingest.event", payload) do |event_payload|
+      if event.save
+        event_payload[:success] = true
+        event_payload[:event_id] = event.id
+        render json: event_payload(event), status: :created
+      else
+        event_payload[:success] = false
+        event_payload[:errors] = event.errors.full_messages
+        render json: { error: "invalid_event", details: event.errors.full_messages }, status: :unprocessable_entity
+      end
     end
   end
 
@@ -40,6 +47,18 @@ class EventsController < ApplicationController
       event_type: event.event_type,
       payload: event.payload,
       occurred_at: event.occurred_at
+    }
+  end
+
+  def ingest_payload(action:, event_batch_id:)
+    actor = actor_metadata
+    {
+      action: action,
+      store_id: @store.id,
+      event_batch_id: event_batch_id,
+      actor_type: actor[:actor_type],
+      actor_id: actor[:actor_id],
+      request_id: correlation_id
     }
   end
 end

@@ -52,4 +52,14 @@ class EventBatchesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :forbidden
   end
+
+  test "correlation id is echoed" do
+    client = store_clients(:main_client)
+    correlation_id = "test-correlation-id"
+
+    post "/stores/#{client.store_id}/event_batches", params: { event_batch: { business_date: Date.today, source: "manual" } }, headers: { "X-Api-Key" => "main-api-key", "X-Correlation-Id" => correlation_id }, as: :json
+
+    assert_response :created
+    assert_equal correlation_id, response.headers["X-Correlation-Id"]
+  end
 end

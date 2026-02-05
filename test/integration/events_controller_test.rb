@@ -51,4 +51,28 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :forbidden
   end
+
+  test "ingest notifications include actor and store context" do
+    client = store_clients(:main_client)
+    batch = event_batches(:one)
+    events = []
+
+    subscriber = ActiveSupport::Notifications.subscribe("ingest.event") do |_name, _started, _finished, _id, payload|
+      events << payload
+    end
+
+    begin
+      post "/stores/#{client.store_id}/event_batches/#{batch.id}/events", params: { event: { event_type: "ORDER_CREATED", payload: { total: 10 }, occurred_at: Time.current } }, headers: { "X-Api-Key" => "main-api-key" }, as: :json
+
+      assert_response :created
+    ensure
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+    end
+
+    payload = events.last
+    assert_equal client.store_id, payload[:store_id]
+    assert_equal "store_client", payload[:actor_type]
+    assert payload[:request_id].present?
+    assert_equal true, payload[:success]
+  end
 end

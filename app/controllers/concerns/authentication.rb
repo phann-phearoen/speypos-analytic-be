@@ -15,6 +15,8 @@ module Authentication
     claims = JsonWebToken.decode(token)
     @current_user = User.find_by(id: claims[:sub])
     raise AuthenticationError, "User not found" unless @current_user
+
+    set_actor_env(type: "user", id: @current_user.id)
   end
 
   def authenticate_store_client!(store_id: params[:store_id])
@@ -28,6 +30,8 @@ module Authentication
 
     @current_store_client = client
     client.touch(:last_seen_at)
+
+    set_actor_env(type: "store_client", id: client.id)
   end
 
   def authenticate_ingest_actor!(store)
@@ -78,5 +82,10 @@ module Authentication
 
   def render_forbidden(error)
     render json: { error: "forbidden", message: error.message }, status: :forbidden
+  end
+
+  def set_actor_env(type:, id:)
+    request.env["current_actor_type"] = type
+    request.env["current_actor_id"] = id
   end
 end

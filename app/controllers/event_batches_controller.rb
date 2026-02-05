@@ -14,11 +14,18 @@ class EventBatchesController < ApplicationController
 
   def create
     batch = @store.event_batches.new(event_batch_params)
+    payload = ingest_payload(action: "event_batch.create")
 
-    if batch.save
-      render json: event_batch_payload(batch), status: :created
-    else
-      render json: { error: "invalid_event_batch", details: batch.errors.full_messages }, status: :unprocessable_entity
+    ActiveSupport::Notifications.instrument("ingest.event_batch", payload) do |event_payload|
+      if batch.save
+        event_payload[:success] = true
+        event_payload[:event_batch_id] = batch.id
+        render json: event_batch_payload(batch), status: :created
+      else
+        event_payload[:success] = false
+        event_payload[:errors] = batch.errors.full_messages
+        render json: { error: "invalid_event_batch", details: batch.errors.full_messages }, status: :unprocessable_entity
+      end
     end
   end
 
@@ -59,6 +66,17 @@ class EventBatchesController < ApplicationController
       event_type: event.event_type,
       payload: event.payload,
       occurred_at: event.occurred_at
+    }
+  end
+
+  def ingest_payload(action:)
+    actor = actor_metadata
+    {
+      action: action,
+      store_id: @store.id,
+      actor_type: actor[:actor_type],
+      actor_id: actor[:actor_id],
+      request_id: correlation_id
     }
   end
 end
