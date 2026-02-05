@@ -19,6 +19,10 @@ Rails.application.routes.draw do
       resources :events, only: %i[index create]
     end
 
+    resources :ingredient_trackers, only: %i[index show create]
+    resources :menu_item_projections, only: %i[index show create]
+    resources :menu_item_tracker_mappings, path: "menu_item_mappings", only: %i[index show create]
+
     resources :store_users, only: :create, path: "users"
   end
 end

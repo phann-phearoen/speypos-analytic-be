@@ -22,6 +22,11 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 - AnomalyRule: rule-based thresholds (e.g., yield deviation, unusual void rate), enabled flag.
 - StoreClient: POS credential with per-store API key (digest only), used for ingest-only access.
 
+## Configuration APIs (owner-only, per store)
+- `POST/GET /stores/:store_id/ingredient_trackers` create/list trackers with `name` and `base_unit`.
+- `POST/GET /stores/:store_id/menu_item_projections` create/list projections with `external_menu_item_id` and `display_name`.
+- `POST/GET /stores/:store_id/menu_item_mappings` create/list mappings between projections and trackers with `quantity`; mappings are append-only and store-scoped.
+
 Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_REMOVED, INVENTORY_ADJUSTED.
 
 ## Authentication

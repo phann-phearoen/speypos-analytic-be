@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_04_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_05_090000) do
   create_table "anomaly_rules", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.boolean "enabled", default: true, null: false
@@ -55,6 +55,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_04_000100) do
     t.integer "store_id", null: false
     t.datetime "updated_at", null: false
     t.index ["store_id", "name"], name: "index_ingredient_trackers_on_store_id_and_name", unique: true
+    t.index ["store_id", "name"], name: "index_trackers_on_store_and_name", unique: true
     t.index ["store_id"], name: "index_ingredient_trackers_on_store_id"
   end
 
@@ -74,6 +75,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_04_000100) do
     t.integer "store_id", null: false
     t.datetime "updated_at", null: false
     t.index ["store_id", "external_menu_item_id"], name: "index_menu_item_projections_on_store_and_external_id", unique: true
+    t.index ["store_id", "external_menu_item_id"], name: "index_projections_on_store_and_external_id", unique: true
     t.index ["store_id"], name: "index_menu_item_projections_on_store_id"
   end
 
