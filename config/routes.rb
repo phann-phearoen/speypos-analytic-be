@@ -22,6 +22,8 @@ Rails.application.routes.draw do
     resources :ingredient_trackers, only: %i[index show create]
     resources :menu_item_projections, only: %i[index show create]
     resources :menu_item_tracker_mappings, path: "menu_item_mappings", only: %i[index show create]
+    resources :inventory_yield_configs, only: %i[show create update]
+    resources :anomaly_rules, only: %i[index show create update destroy]
 
     resources :store_users, only: :create, path: "users"
   end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_05_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_05_100000) do
   create_table "anomaly_rules", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.boolean "enabled", default: true, null: false
@@ -20,6 +20,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_05_090000) do
     t.decimal "threshold_numeric", precision: 12, scale: 4
     t.decimal "threshold_percent", precision: 5, scale: 2
     t.datetime "updated_at", null: false
+    t.index ["store_id", "name"], name: "index_anomaly_rules_on_store_and_name", unique: true
     t.index ["store_id", "name"], name: "index_anomaly_rules_on_store_id_and_name", unique: true
     t.index ["store_id"], name: "index_anomaly_rules_on_store_id"
   end
