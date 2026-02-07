@@ -4,7 +4,7 @@ one:
   store: one
   event_batch: one
   event_type: ORDER_CREATED
-  payload: {}
+  payload: { total: 10, void_rate_percent: 2 }
   occurred_at: 2026-02-02 16:57:28
 
 two:

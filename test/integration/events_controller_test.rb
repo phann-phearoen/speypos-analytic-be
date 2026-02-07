@@ -32,12 +32,24 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "rejects bad payload shape" do
+    client = store_clients(:main_client)
+    batch = event_batches(:one)
+
+    assert_no_difference -> { Event.count } do
+      post "/stores/#{client.store_id}/event_batches/#{batch.id}/events", params: { event: { event_type: "ORDER_CREATED", payload: { total: "abc" }, occurred_at: Time.current } }, headers: { "X-Api-Key" => "main-api-key" }, as: :json
+    end
+
+    assert_response :unprocessable_entity
+    assert_includes response.parsed_body["details"].join, "total must be a number"
+  end
+
   test "store member can append event" do
     cookie = login_user(email: users(:manager).email)
     batch = event_batches(:two)
 
     assert_difference -> { Event.count }, 1 do
-      post "/stores/#{stores(:two).id}/event_batches/#{batch.id}/events", params: { event: { event_type: "INVENTORY_ADDED", payload: { quantity: 1 }, occurred_at: Time.current } }, headers: { "HTTP_COOKIE" => cookie }, as: :json
+      post "/stores/#{stores(:two).id}/event_batches/#{batch.id}/events", params: { event: { event_type: "INVENTORY_ADDED", payload: { quantity: 1, ingredient_tracker_id: ingredient_trackers(:two).id }, occurred_at: Time.current } }, headers: { "HTTP_COOKIE" => cookie }, as: :json
     end
 
     assert_response :created
