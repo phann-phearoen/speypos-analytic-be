@@ -461,7 +461,19 @@ paths:
                       meta:
                         $ref: '#/components/schemas/Meta'
         '400':
-          $ref: '#/components/responses/ValidationError'
+          description: Invalid ids provided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                invalid_ids:
+                  value:
+                    errors:
+                      - code: invalid_ids
+                        message: Provide anomaly flag ids
+                    meta:
+                      request_id: req-abc123
         '403':
           $ref: '#/components/responses/Forbidden'
   /stores/{store_id}/anomaly_rules:
@@ -1205,8 +1217,10 @@ components:
         total_pages: { type: integer }
         next_page:
           type: [integer, 'null']
+          description: Next page number when available (omitted if none)
         prev_page:
           type: [integer, 'null']
+          description: Previous page number when available (omitted if none)
     Error:
       type: object
       properties:

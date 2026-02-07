@@ -1,0 +1,30 @@
+{
+  "data": {
+    "event_batches": [
+      {
+        "id": 10,
+        "store_id": 1,
+        "business_date": "2026-02-05",
+        "source": "shift_close"
+      },
+      {
+        "id": 9,
+        "store_id": 1,
+        "business_date": "2026-02-04",
+        "source": "day_close"
+      }
+    ]
+  },
+  "meta": {
+    "request_id": "req-789",
+    "pagination": {
+      "page": 1,
+      "per_page": 50,
+      "count": 2,
+      "total": 12,
+      "total_pages": 3,
+      "next_page": 2
+    },
+    "allowed_actions": ["list", "create"]
+  }
+}

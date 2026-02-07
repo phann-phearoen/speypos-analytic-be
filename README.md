@@ -44,6 +44,7 @@ Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_R
 - Role hints: auth-protected endpoints include `meta.required_role` and `meta.allowed_actions` so the UI can show/hide affordances.
 - Auth for browsers: send `Authorization: Bearer <token>` or rely on the `auth_token` HttpOnly cookie; both are accepted server-side.
 - Store client APIs still use `X-Api-Key`; users must match the store in scope.
+- Examples for mocking are in `docs/examples/` (auth login, store show, paginated event batches, validation error).
 
 ## POS Ingestion Endpoints
 - Store clients (owner-only management):

@@ -1,0 +1,12 @@
+{
+  "errors": [
+    {
+      "code": "invalid_event_batch",
+      "message": "Validation failed",
+      "details": ["Business date can't be blank"]
+    }
+  ],
+  "meta": {
+    "request_id": "req-abc"
+  }
+}

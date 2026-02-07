@@ -1,0 +1,13 @@
+{
+  "data": {
+    "id": 1,
+    "name": "Downtown Cafe",
+    "timezone": "America/Chicago",
+    "owner_user_id": 42
+  },
+  "meta": {
+    "request_id": "req-456",
+    "required_role": "member",
+    "allowed_actions": ["show"]
+  }
+}

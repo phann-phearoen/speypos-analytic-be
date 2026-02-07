@@ -1,0 +1,15 @@
+{
+  "data": {
+    "user": {
+      "id": 42,
+      "email": "owner@example.com",
+      "memberships": [
+        { "store_id": 1, "role": "owner" },
+        { "store_id": 2, "role": "manager" }
+      ]
+    }
+  },
+  "meta": {
+    "request_id": "req-123"
+  }
+}
