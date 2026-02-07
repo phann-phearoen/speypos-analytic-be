@@ -10,7 +10,21 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_05_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_07_103000) do
+  create_table "anomaly_flags", force: :cascade do |t|
+    t.integer "anomaly_rule_id", null: false
+    t.datetime "created_at", null: false
+    t.integer "event_batch_id", null: false
+    t.string "message", null: false
+    t.integer "store_id", null: false
+    t.datetime "triggered_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.datetime "updated_at", null: false
+    t.index ["anomaly_rule_id"], name: "index_anomaly_flags_on_anomaly_rule_id"
+    t.index ["event_batch_id"], name: "index_anomaly_flags_on_event_batch_id"
+    t.index ["store_id", "anomaly_rule_id", "event_batch_id"], name: "index_flags_on_store_rule_batch", unique: true
+    t.index ["store_id"], name: "index_anomaly_flags_on_store_id"
+  end
+
   create_table "anomaly_rules", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.boolean "enabled", default: true, null: false
@@ -133,6 +147,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_05_100000) do
     t.index "LOWER(email)", name: "index_users_on_lower_email", unique: true
   end
 
+  add_foreign_key "anomaly_flags", "anomaly_rules"
+  add_foreign_key "anomaly_flags", "event_batches"
+  add_foreign_key "anomaly_flags", "stores"
   add_foreign_key "anomaly_rules", "stores"
   add_foreign_key "event_batches", "stores"
   add_foreign_key "events", "event_batches"

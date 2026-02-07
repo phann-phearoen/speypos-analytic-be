@@ -1,5 +1,6 @@
 class AnomalyRule < ApplicationRecord
   belongs_to :store
+  has_many :anomaly_flags, dependent: :destroy
 
   RULE_TYPES = %w[yield_deviation unusual_void_rate].freeze
 

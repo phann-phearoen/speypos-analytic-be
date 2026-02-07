@@ -12,8 +12,10 @@ class EventBatchesControllerTest < ActionDispatch::IntegrationTest
   test "store client can create event batch via api key" do
     client = store_clients(:main_client)
 
-    assert_difference -> { EventBatch.count }, 1 do
-      post "/stores/#{client.store_id}/event_batches", params: { event_batch: { business_date: Date.today, source: "manual" } }, headers: { "X-Api-Key" => "main-api-key" }, as: :json
+    assert_enqueued_with(job: EvaluateAnomaliesJob) do
+      assert_difference -> { EventBatch.count }, 1 do
+        post "/stores/#{client.store_id}/event_batches", params: { event_batch: { business_date: Date.today, source: "manual" } }, headers: { "X-Api-Key" => "main-api-key" }, as: :json
+      end
     end
 
     assert_response :created
