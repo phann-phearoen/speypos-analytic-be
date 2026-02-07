@@ -12,6 +12,7 @@ class EvaluateAnomaliesJob < ApplicationJob
       AnomalyFlag.find_or_create_by!(store: store, anomaly_rule: rule, event_batch: batch) do |flag|
         flag.message = breach
         flag.triggered_at = Time.current
+        flag.acknowledged = false
       end
     end
   end

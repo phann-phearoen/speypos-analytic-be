@@ -6,3 +6,4 @@ one:
   event_batch: one
   message: Preexisting flag
   triggered_at: 2026-02-02 17:00:00
+  acknowledged: false

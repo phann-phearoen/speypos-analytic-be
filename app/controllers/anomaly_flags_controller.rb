@@ -2,16 +2,43 @@ class AnomalyFlagsController < ApplicationController
   before_action :authenticate_user!
   before_action :set_store
   before_action -> { require_store_owner!(@store) }
+  before_action :set_flag, only: :update
 
   def index
-    flags = @store.anomaly_flags.includes(:anomaly_rule, :event_batch).order(triggered_at: :desc, created_at: :desc)
+    flags = @store.anomaly_flags.includes(:anomaly_rule, :event_batch)
+    flags = flags.where(anomaly_rule_id: params[:anomaly_rule_id]) if params[:anomaly_rule_id].present?
+    flags = flags.where(event_batch_id: params[:event_batch_id]) if params[:event_batch_id].present?
+    if params.key?(:acknowledged)
+      acknowledged = ActiveModel::Type::Boolean.new.cast(params[:acknowledged])
+      flags = flags.where(acknowledged: acknowledged)
+    end
+
+    flags = flags.order(triggered_at: :desc, created_at: :desc)
+
+    page = params.fetch(:page, 1).to_i.clamp(1, 1_000_000)
+    per_page = params.fetch(:per_page, 50).to_i.clamp(1, 200)
+    flags = flags.offset((page - 1) * per_page).limit(per_page)
+
     render json: { anomaly_flags: flags.map { |flag| flag_payload(flag) } }, status: :ok
+  end
+
+  def update
+    if @flag.acknowledged?
+      render json: flag_payload(@flag), status: :ok
+    else
+      @flag.acknowledge!
+      render json: flag_payload(@flag), status: :ok
+    end
   end
 
   private
 
   def set_store
     @store = Store.find(params[:store_id])
+  end
+
+  def set_flag
+    @flag = @store.anomaly_flags.find(params[:id])
   end
 
   def flag_payload(flag)
@@ -21,7 +48,9 @@ class AnomalyFlagsController < ApplicationController
       anomaly_rule_id: flag.anomaly_rule_id,
       event_batch_id: flag.event_batch_id,
       message: flag.message,
-      triggered_at: flag.triggered_at
+      triggered_at: flag.triggered_at,
+      acknowledged: flag.acknowledged,
+      acknowledged_at: flag.acknowledged_at
     }
   end
 end

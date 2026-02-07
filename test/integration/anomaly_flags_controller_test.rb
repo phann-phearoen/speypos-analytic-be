@@ -19,6 +19,30 @@ class AnomalyFlagsControllerTest < ActionDispatch::IntegrationTest
     assert_includes ids, anomaly_flags(:one).id
   end
 
+  test "list can filter acknowledged" do
+    cookie = login_user(email: users(:owner_main).email)
+    anomaly_flags(:one).update!(acknowledged: true)
+
+    get "/stores/#{stores(:one).id}/anomaly_flags", params: { acknowledged: true }, headers: { "HTTP_COOKIE" => cookie }
+
+    assert_response :success
+    flags = response.parsed_body.fetch("anomaly_flags")
+    assert flags.all? { |f| f["acknowledged"] }
+  end
+
+  test "owner can acknowledge a flag" do
+    cookie = login_user(email: users(:owner_main).email)
+    flag = anomaly_flags(:one)
+    flag.update!(acknowledged: false, acknowledged_at: nil)
+
+    patch "/stores/#{flag.store_id}/anomaly_flags/#{flag.id}", headers: { "HTTP_COOKIE" => cookie }, as: :json
+
+    assert_response :success
+    body = response.parsed_body
+    assert_equal true, body["acknowledged"]
+    assert body["acknowledged_at"].present?
+  end
+
   test "non-owner cannot list anomaly flags" do
     cookie = login_user(email: users(:manager).email)
 
