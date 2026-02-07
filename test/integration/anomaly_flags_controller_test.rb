@@ -17,6 +17,10 @@ class AnomalyFlagsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     ids = response.parsed_body.fetch("anomaly_flags").map { |f| f["id"] }
     assert_includes ids, anomaly_flags(:one).id
+    pagination = response.parsed_body.fetch("pagination")
+    assert_equal 1, pagination["page"]
+    assert_equal 50, pagination["per_page"]
+    assert pagination["count"].positive?
   end
 
   test "list can filter acknowledged" do
@@ -41,6 +45,20 @@ class AnomalyFlagsControllerTest < ActionDispatch::IntegrationTest
     body = response.parsed_body
     assert_equal true, body["acknowledged"]
     assert body["acknowledged_at"].present?
+  end
+
+  test "owner can bulk acknowledge" do
+    cookie = login_user(email: users(:owner_main).email)
+    flag = anomaly_flags(:one)
+    flag.update!(acknowledged: false, acknowledged_at: nil)
+
+    post "/stores/#{flag.store_id}/anomaly_flags/acknowledge", params: { ids: [flag.id] }, headers: { "HTTP_COOKIE" => cookie }, as: :json
+
+    assert_response :success
+    body = response.parsed_body
+    assert_includes body["acknowledged_ids"], flag.id
+    flag.reload
+    assert flag.acknowledged?
   end
 
   test "non-owner cannot list anomaly flags" do

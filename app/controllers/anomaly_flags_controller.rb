@@ -19,7 +19,14 @@ class AnomalyFlagsController < ApplicationController
     per_page = params.fetch(:per_page, 50).to_i.clamp(1, 200)
     flags = flags.offset((page - 1) * per_page).limit(per_page)
 
-    render json: { anomaly_flags: flags.map { |flag| flag_payload(flag) } }, status: :ok
+    render json: {
+      anomaly_flags: flags.map { |flag| flag_payload(flag) },
+      pagination: {
+        page: page,
+        per_page: per_page,
+        count: flags.size
+      }
+    }, status: :ok
   end
 
   def update
@@ -29,6 +36,19 @@ class AnomalyFlagsController < ApplicationController
       @flag.acknowledge!
       render json: flag_payload(@flag), status: :ok
     end
+  end
+
+  def acknowledge
+    ids = Array(params[:ids]).map(&:to_i).reject(&:zero?)
+    return render json: { error: "invalid_ids" }, status: :bad_request if ids.empty?
+
+    flags = @store.anomaly_flags.where(id: ids)
+
+    flags.find_each do |flag|
+      flag.acknowledge! unless flag.acknowledged?
+    end
+
+    render json: { acknowledged_ids: flags.pluck(:id) }, status: :ok
   end
 
   private
