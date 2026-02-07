@@ -1,0 +1,143 @@
+app: SpeyPOS Cloud Frontend
+personas:
+  - role: owner
+    capabilities:
+      - Full store administration
+      - Issue/rotate POS API keys
+      - Manage anomaly rules, mappings, yields, and store users
+  - role: manager
+    capabilities:
+      - View store data and analytics
+      - Review events and anomaly flags
+      - No administrative mutations outside viewing and acknowledgments
+
+api_contract:
+  response_envelope: data + meta with request_id; errors as { errors: [{ code, message, details? }], meta }
+  pagination: page, per_page (default 50, max 200), count, total, total_pages, next_page, prev_page
+  role_hints: meta.required_role, meta.allowed_actions inform UI affordances
+  auth:
+    - Browser users: JWT via auth_token HttpOnly cookie or Authorization Bearer header
+    - POS ingest: X-Api-Key per store client
+  store_scope: All resources are store-scoped; no cross-store access; events and mappings are append-only
+
+pages:
+  - id: auth
+    title: Authentication
+    priority: initial
+    audience: [owner, manager]
+    endpoints:
+      - POST /auth/register
+      - POST /auth/login
+      - GET /auth/me
+      - DELETE /auth/logout
+    outputs:
+      - auth_token cookie set on login/register
+      - user profile with store memberships and roles
+    notes:
+      - Accepts bearer token or cookie
+      - Use meta.allowed_actions/meta.required_role for gating UI affordances
+
+  - id: store_setup
+    title: Store setup and overview
+    audience: [owner]
+    endpoints:
+      - POST /stores
+      - GET /stores/:id
+    notes:
+      - Store show returns meta.allowed_actions/meta.required_role
+      - Store is the tenant boundary; enforce store selection before child features
+
+  - id: store_users
+    title: Store user management
+    audience: [owner]
+    endpoints:
+      - POST /stores/:store_id/users
+    notes:
+      - Creates manager-role users; owner role not assignable via this endpoint
+
+  - id: store_clients
+    title: POS client API keys
+    audience: [owner]
+    endpoints:
+      - POST /stores/:store_id/clients
+      - GET /stores/:store_id/clients
+      - GET /stores/:store_id/clients/:id
+      - POST /stores/:store_id/clients/:id/rotate
+    notes:
+      - Rotate returns new plaintext key once; prior key revoked immediately
+
+  - id: event_batches
+    title: Event batches and events
+    audience: [owner, manager]
+    endpoints:
+      - GET /stores/:store_id/event_batches
+      - GET /stores/:store_id/event_batches/:id
+      - POST /stores/:store_id/event_batches
+      - GET /stores/:store_id/event_batches/:event_batch_id/events
+      - POST /stores/:store_id/event_batches/:event_batch_id/events
+    notes:
+      - Event records are append-only; ensure store alignment
+      - Event types include ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_REMOVED, INVENTORY_ADJUSTED
+
+  - id: ingredient_trackers
+    title: Ingredient trackers
+    audience: [owner]
+    endpoints:
+      - GET /stores/:store_id/ingredient_trackers
+      - GET /stores/:store_id/ingredient_trackers/:id
+      - POST /stores/:store_id/ingredient_trackers
+    notes:
+      - Unique name per store; base_unit required
+
+  - id: menu_item_projections
+    title: Menu item projections
+    audience: [owner]
+    endpoints:
+      - GET /stores/:store_id/menu_item_projections
+      - GET /stores/:store_id/menu_item_projections/:id
+      - POST /stores/:store_id/menu_item_projections
+    notes:
+      - external_menu_item_id unique per store
+
+  - id: menu_item_mappings
+    title: Menu item tracker mappings
+    audience: [owner]
+    endpoints:
+      - GET /stores/:store_id/menu_item_mappings
+      - GET /stores/:store_id/menu_item_mappings/:id
+      - POST /stores/:store_id/menu_item_mappings
+    notes:
+      - Append-only; quantity must be positive; store alignment enforced
+
+  - id: inventory_yield_configs
+    title: Inventory yield configs
+    audience: [owner]
+    endpoints:
+      - GET /stores/:store_id/inventory_yield_configs/:id
+      - POST /stores/:store_id/inventory_yield_configs
+      - PATCH /stores/:store_id/inventory_yield_configs/:id
+    notes:
+      - One config per ingredient_tracker; expected_output_per_unit > 0
+
+  - id: anomaly_rules
+    title: Anomaly rules
+    audience: [owner]
+    endpoints:
+      - GET /stores/:store_id/anomaly_rules
+      - GET /stores/:store_id/anomaly_rules/:id
+      - POST /stores/:store_id/anomaly_rules
+      - PATCH /stores/:store_id/anomaly_rules/:id
+      - DELETE /stores/:store_id/anomaly_rules/:id
+    notes:
+      - rule_type in [yield_deviation, unusual_void_rate]; thresholds non-negative; enabled flag
+
+  - id: anomaly_flags
+    title: Anomaly flags
+    audience: [owner, manager]
+    endpoints:
+      - GET /stores/:store_id/anomaly_flags
+      - PATCH /stores/:store_id/anomaly_flags/:id
+      - POST /stores/:store_id/anomaly_flags/acknowledge
+    notes:
+      - Supports filters: anomaly_rule_id, event_batch_id, acknowledged, page, per_page
+      - Acknowledge marks acknowledged_at
