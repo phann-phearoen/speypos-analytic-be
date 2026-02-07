@@ -13,7 +13,7 @@ class StoreUsersController < ApplicationController
     membership = @store.store_users.new(user_id: store_user_params[:user_id], role: role)
 
     if membership.save
-	  render_success(store_user_payload(membership), status: :created)
+      render_success(store_user_payload(membership), status: :created, meta: { required_role: "owner", allowed_actions: %w[create] })
     else
 	  render_error(code: "invalid_store_user", message: "Validation failed", details: membership.errors.full_messages, status: :unprocessable_entity)
     end

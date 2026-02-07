@@ -11,14 +11,14 @@ class StoresController < ApplicationController
       store.save!
     end
 
-    render_success(store_payload(store), status: :created)
+    render_success(store_payload(store), status: :created, meta: { required_role: "user", allowed_actions: %w[create show] })
   rescue ActiveRecord::RecordInvalid => e
     render_error(code: "invalid_store", message: "Validation failed", details: store&.errors&.full_messages || [e.message], status: :unprocessable_entity)
   end
 
   def show
     require_store_member!(@store)
-	  render_success(store_payload(@store), status: :ok)
+    render_success(store_payload(@store), status: :ok, meta: { required_role: "member", allowed_actions: %w[show] })
   end
 
   private

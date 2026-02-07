@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: SpeyPOS Cloud API
   version: 0.1.0
-  description: Frontend-facing contracts with unified envelopes, pagination, and role hints.
+  description: Frontend-facing contracts with unified envelopes, pagination, role hints, and browser-friendly auth (bearer token or auth_token cookie).
   license:
     name: MIT
     identifier: MIT
@@ -10,6 +10,7 @@ servers:
   - url: https://api.speypos.com
 security:
   - bearerAuth: []
+  - cookieAuth: []
 paths:
   /auth/register:
     post:
@@ -95,7 +96,22 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EnvelopeStore'
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Store'
+                      meta:
+                        allOf:
+                          - $ref: '#/components/schemas/Meta'
+                          - type: object
+                            properties:
+                              required_role: { type: string, example: "user" }
+                              allowed_actions:
+                                type: array
+                                items: { type: string }
+                                example: ["create", "show"]
         '422':
           $ref: '#/components/responses/ValidationError'
   /stores/{id}:
@@ -113,7 +129,22 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EnvelopeStore'
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Store'
+                      meta:
+                        allOf:
+                          - $ref: '#/components/schemas/Meta'
+                          - type: object
+                            properties:
+                              required_role: { type: string, example: "member" }
+                              allowed_actions:
+                                type: array
+                                items: { type: string }
+                                example: ["show"]
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -971,7 +1002,22 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EnvelopeStoreUser'
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/StoreUser'
+                      meta:
+                        allOf:
+                          - $ref: '#/components/schemas/Meta'
+                          - type: object
+                            properties:
+                              required_role: { type: string, example: "owner" }
+                              allowed_actions:
+                                type: array
+                                items: { type: string }
+                                example: ["create"]
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
 components:
@@ -980,6 +1026,10 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: auth_token
   responses:
     Unauthorized:
       description: Unauthorized
@@ -1144,8 +1194,12 @@ components:
     PaginationMeta:
       type: object
       properties:
-        page: { type: integer }
-        per_page: { type: integer }
+        page:
+          type: integer
+          description: Page number (default 1)
+        per_page:
+          type: integer
+          description: Items per page (default 50, max 200)
         count: { type: integer }
         total: { type: integer }
         total_pages: { type: integer }

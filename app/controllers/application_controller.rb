@@ -5,6 +5,8 @@ class ApplicationController < ActionController::API
 	include ApiResponse
 	include Pagination
 
+	rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
+
 	private
 
 	def actor_metadata
@@ -16,5 +18,9 @@ class ApplicationController < ActionController::API
 
 	def correlation_id
 		request.request_id
+	end
+
+	def render_not_found(error)
+		render_error(code: "not_found", message: "Not found", details: [error.message], status: :not_found)
 	end
 end

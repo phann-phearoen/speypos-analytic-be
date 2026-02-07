@@ -38,6 +38,13 @@ Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_R
 - Users (owners/managers) authenticate via JWT set in an HttpOnly cookie; store membership gates access.
 - POS clients authenticate with a per-store API key via `X-Api-Key`; keys are stored as SHA256 digests and can be rotated, immediately revoking the prior key.
 
+## Frontend API Primer
+- All responses are wrapped: `data` + `meta` with `request_id`; errors return `{ errors: [{ code, message, details? }], meta }`.
+- Pagination meta: `page`, `per_page`, `count`, `total`, `total_pages`, optional `next_page`/`prev_page`; defaults to page 1, `per_page` 50 (max 200).
+- Role hints: auth-protected endpoints include `meta.required_role` and `meta.allowed_actions` so the UI can show/hide affordances.
+- Auth for browsers: send `Authorization: Bearer <token>` or rely on the `auth_token` HttpOnly cookie; both are accepted server-side.
+- Store client APIs still use `X-Api-Key`; users must match the store in scope.
+
 ## POS Ingestion Endpoints
 - Store clients (owner-only management):
 	- `POST /stores/:store_id/clients` create a client and return the plaintext API key once.
