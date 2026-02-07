@@ -13,3 +13,10 @@ two:
   event_type: INVENTORY_ADDED
   payload: { quantity: 1 }
   occurred_at: 2026-02-02 16:57:28
+
+yield_shift:
+  store: one
+  event_batch: one
+  event_type: SHIFT_CLOSED
+  payload: { yield_deviation_percent: 15, void_rate_percent: 3 }
+  occurred_at: 2026-02-02 17:05:00
