@@ -17,7 +17,7 @@ class MenuItemProjectionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    assert_equal "LATTE", response.parsed_body["external_menu_item_id"]
+	  assert_equal "LATTE", response.parsed_body.dig("data", "external_menu_item_id")
   end
 
   test "non-owner cannot create menu item projection" do
@@ -34,7 +34,7 @@ class MenuItemProjectionsControllerTest < ActionDispatch::IntegrationTest
     get "/stores/#{stores(:one).id}/menu_item_projections", headers: { "HTTP_COOKIE" => cookie }
 
     assert_response :success
-    ids = response.parsed_body.fetch("menu_item_projections").map { |p| p["id"] }
+	  ids = response.parsed_body.fetch("data").fetch("menu_item_projections").map { |p| p["id"] }
     assert_includes ids, menu_item_projections(:one).id
     refute_includes ids, menu_item_projections(:two).id
   end

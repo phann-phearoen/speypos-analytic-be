@@ -6,20 +6,20 @@ class MenuItemProjectionsController < ApplicationController
 
   def index
     projections = @store.menu_item_projections.order(:display_name)
-    render json: { menu_item_projections: projections.map { |p| projection_payload(p) } }, status: :ok
+	  render_success({ menu_item_projections: projections.map { |p| projection_payload(p) } }, status: :ok)
   end
 
   def show
-    render json: projection_payload(@projection), status: :ok
+	  render_success(projection_payload(@projection), status: :ok)
   end
 
   def create
     projection = @store.menu_item_projections.new(projection_params)
 
     if projection.save
-      render json: projection_payload(projection), status: :created
+	  render_success(projection_payload(projection), status: :created)
     else
-      render json: { error: "invalid_menu_item_projection", details: projection.errors.full_messages }, status: :unprocessable_entity
+	  render_error(code: "invalid_menu_item_projection", message: "Validation failed", details: projection.errors.full_messages, status: :unprocessable_entity)
     end
   end
 

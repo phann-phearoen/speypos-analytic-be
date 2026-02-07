@@ -22,8 +22,8 @@ class StoresControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    body = response.parsed_body
-    store = Store.find(body["id"])
+	  body = response.parsed_body.fetch("data")
+	  store = Store.find(body["id"])
     assert_equal owner.id, store.owner_user_id
     assert_equal "owner", store.store_users.find_by(user_id: owner.id)&.role
   end
@@ -52,7 +52,7 @@ class StoresControllerTest < ActionDispatch::IntegrationTest
     get "/stores/#{store.id}", headers: { "HTTP_COOKIE" => cookie }
 
     assert_response :success
-    assert_equal store.id, response.parsed_body["id"]
+	  assert_equal store.id, response.parsed_body.dig("data", "id")
   end
 
   test "show as member returns store" do

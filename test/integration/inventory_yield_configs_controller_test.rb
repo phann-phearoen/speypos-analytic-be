@@ -20,7 +20,7 @@ class InventoryYieldConfigsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    assert_equal 42, response.parsed_body["expected_output_per_unit"].to_i
+	  assert_equal 42, response.parsed_body.dig("data", "expected_output_per_unit").to_i
   end
 
   test "manager cannot create yield config" do

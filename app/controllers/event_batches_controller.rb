@@ -5,11 +5,11 @@ class EventBatchesController < ApplicationController
 
   def index
     batches = @store.event_batches.order(business_date: :desc, created_at: :desc)
-    render json: { event_batches: batches.map { |batch| event_batch_payload(batch) } }, status: :ok
+	  render_success({ event_batches: batches.map { |batch| event_batch_payload(batch) } }, status: :ok)
   end
 
   def show
-    render json: event_batch_payload(@event_batch, include_events: true), status: :ok
+	  render_success(event_batch_payload(@event_batch, include_events: true), status: :ok)
   end
 
   def create
@@ -22,11 +22,11 @@ class EventBatchesController < ApplicationController
         event_payload[:event_batch_id] = batch.id
 
         EvaluateAnomaliesJob.perform_later(batch.id)
-        render json: event_batch_payload(batch), status: :created
+	      render_success(event_batch_payload(batch), status: :created)
       else
         event_payload[:success] = false
         event_payload[:errors] = batch.errors.full_messages
-        render json: { error: "invalid_event_batch", details: batch.errors.full_messages }, status: :unprocessable_entity
+	      render_error(code: "invalid_event_batch", message: "Validation failed", details: batch.errors.full_messages, status: :unprocessable_entity)
       end
     end
   end

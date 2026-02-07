@@ -5,7 +5,7 @@ class InventoryYieldConfigsController < ApplicationController
   before_action :set_config, only: :show
 
   def show
-    render json: yield_config_payload(@config), status: :ok
+	  render_success(yield_config_payload(@config), status: :ok)
   end
 
   def create
@@ -13,9 +13,9 @@ class InventoryYieldConfigsController < ApplicationController
     config = tracker.build_inventory_yield_config(expected_output_per_unit: yield_config_params[:expected_output_per_unit])
 
     if config.save
-      render json: yield_config_payload(config), status: :created
+	  render_success(yield_config_payload(config), status: :created)
     else
-      render json: { error: "invalid_inventory_yield_config", details: config.errors.full_messages }, status: :unprocessable_entity
+	  render_error(code: "invalid_inventory_yield_config", message: "Validation failed", details: config.errors.full_messages, status: :unprocessable_entity)
     end
   end
 
@@ -24,9 +24,9 @@ class InventoryYieldConfigsController < ApplicationController
     config = tracker.inventory_yield_config || tracker.build_inventory_yield_config
 
     if config.update(yield_config_params)
-      render json: yield_config_payload(config), status: :ok
+	  render_success(yield_config_payload(config), status: :ok)
     else
-      render json: { error: "invalid_inventory_yield_config", details: config.errors.full_messages }, status: :unprocessable_entity
+	  render_error(code: "invalid_inventory_yield_config", message: "Validation failed", details: config.errors.full_messages, status: :unprocessable_entity)
     end
   end
 
@@ -39,7 +39,7 @@ class InventoryYieldConfigsController < ApplicationController
   def set_config
     tracker = @store.ingredient_trackers.find(params[:id])
     @config = tracker.inventory_yield_config
-    render json: { error: "not_found" }, status: :not_found unless @config
+	  render_error(code: "not_found", message: "Inventory yield config not found", status: :not_found) unless @config
   end
 
   def yield_config_params

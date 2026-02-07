@@ -19,8 +19,8 @@ class EventBatchesControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    payload = response.parsed_body
-    assert_equal client.store_id, payload["store_id"]
+	  payload = response.parsed_body["data"]
+	  assert_equal client.store_id, payload["store_id"]
   end
 
   test "api key cannot create batch for another store" do
@@ -44,7 +44,7 @@ class EventBatchesControllerTest < ActionDispatch::IntegrationTest
 
     get "/stores/#{stores(:two).id}/event_batches", headers: { "HTTP_COOKIE" => cookie }
     assert_response :success
-    assert response.parsed_body["event_batches"].present?
+	  assert response.parsed_body.dig("data", "event_batches").present?
   end
 
   test "store membership required when using jwt" do

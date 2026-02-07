@@ -2,6 +2,8 @@ class ApplicationController < ActionController::API
 	include ActionController::Cookies
 	include Authentication
 	include Authorization
+	include ApiResponse
+	include Pagination
 
 	private
 

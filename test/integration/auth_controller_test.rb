@@ -15,7 +15,7 @@ class AuthControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :created
     body = response.parsed_body
-    assert_equal email, body.dig("user", "email")
+	  assert_equal email, body.dig("data", "user", "email")
     assert_nil body["token"], "token should not be returned in JSON body"
 
     set_cookie = response.headers["Set-Cookie"].to_s
@@ -38,7 +38,7 @@ class AuthControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     body = response.parsed_body
-    assert_equal user.email, body.dig("user", "email")
+	  assert_equal user.email, body.dig("data", "user", "email")
     assert_nil body["token"], "token should not be returned in JSON body"
 
     set_cookie = response.headers["Set-Cookie"].to_s
@@ -67,7 +67,7 @@ class AuthControllerTest < ActionDispatch::IntegrationTest
     get "/auth/me", headers: { "HTTP_COOKIE" => cookie }
 
     assert_response :success
-    assert_equal user.email, response.parsed_body.dig("user", "email")
+	  assert_equal user.email, response.parsed_body.dig("data", "user", "email")
   end
 
   test "logout clears auth cookie" do

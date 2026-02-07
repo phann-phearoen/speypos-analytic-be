@@ -14,33 +14,23 @@ class AnomalyFlagsController < ApplicationController
     end
 
     flags = flags.order(triggered_at: :desc, created_at: :desc)
+    paginated_flags, pagination = paginate(flags)
 
-    page = params.fetch(:page, 1).to_i.clamp(1, 1_000_000)
-    per_page = params.fetch(:per_page, 50).to_i.clamp(1, 200)
-    flags = flags.offset((page - 1) * per_page).limit(per_page)
-
-    render json: {
-      anomaly_flags: flags.map { |flag| flag_payload(flag) },
-      pagination: {
-        page: page,
-        per_page: per_page,
-        count: flags.size
-      }
-    }, status: :ok
+	  render_success({ anomaly_flags: paginated_flags.map { |flag| flag_payload(flag) } }, status: :ok, meta: { pagination: pagination })
   end
 
   def update
     if @flag.acknowledged?
-      render json: flag_payload(@flag), status: :ok
+	  render_success(flag_payload(@flag), status: :ok)
     else
       @flag.acknowledge!
-      render json: flag_payload(@flag), status: :ok
+	    render_success(flag_payload(@flag), status: :ok)
     end
   end
 
   def acknowledge
     ids = Array(params[:ids]).map(&:to_i).reject(&:zero?)
-    return render json: { error: "invalid_ids" }, status: :bad_request if ids.empty?
+	  return render_error(code: "invalid_ids", message: "Provide anomaly flag ids", status: :bad_request) if ids.empty?
 
     flags = @store.anomaly_flags.where(id: ids)
 
@@ -48,7 +38,7 @@ class AnomalyFlagsController < ApplicationController
       flag.acknowledge! unless flag.acknowledged?
     end
 
-    render json: { acknowledged_ids: flags.pluck(:id) }, status: :ok
+	  render_success({ acknowledged_ids: flags.pluck(:id) }, status: :ok)
   end
 
   private

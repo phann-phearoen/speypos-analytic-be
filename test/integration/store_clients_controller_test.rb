@@ -17,7 +17,7 @@ class StoreClientsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    payload = response.parsed_body
+	  payload = response.parsed_body.fetch("data")
     assert payload["api_key"].present?, "API key should be returned once"
 
     client = StoreClient.find(payload["id"])
@@ -40,7 +40,7 @@ class StoreClientsControllerTest < ActionDispatch::IntegrationTest
     post "/stores/#{client.store_id}/clients/#{client.id}/rotate", headers: { "HTTP_COOKIE" => cookie }, as: :json
 
     assert_response :success
-    new_key = response.parsed_body["api_key"]
+	  new_key = response.parsed_body.dig("data", "api_key")
     assert new_key.present?
     client.reload
 

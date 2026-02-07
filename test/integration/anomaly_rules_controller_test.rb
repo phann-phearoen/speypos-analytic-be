@@ -17,7 +17,7 @@ class AnomalyRulesControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    assert_equal "yield_deviation", response.parsed_body["rule_type"]
+	  assert_equal "yield_deviation", response.parsed_body.dig("data", "rule_type")
   end
 
   test "non-owner cannot create anomaly rule" do
@@ -56,7 +56,7 @@ class AnomalyRulesControllerTest < ActionDispatch::IntegrationTest
     get "/stores/#{stores(:one).id}/anomaly_rules", headers: { "HTTP_COOKIE" => cookie }
 
     assert_response :success
-    ids = response.parsed_body.fetch("anomaly_rules").map { |r| r["id"] }
+	  ids = response.parsed_body.fetch("data").fetch("anomaly_rules").map { |r| r["id"] }
     assert_includes ids, anomaly_rules(:one).id
     refute_includes ids, anomaly_rules(:two).id
   end

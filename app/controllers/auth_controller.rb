@@ -6,9 +6,9 @@ class AuthController < ApplicationController
 
     if user.save
       issue_session_for(user)
-      render json: { user: user_payload(user) }, status: :created
+	  render_success({ user: user_payload(user) }, status: :created)
     else
-      render json: { error: "invalid_user", details: user.errors.full_messages }, status: :unprocessable_entity
+	  render_error(code: "invalid_user", message: "Validation failed", details: user.errors.full_messages, status: :unprocessable_entity)
     end
   end
 
@@ -16,15 +16,15 @@ class AuthController < ApplicationController
     user = User.find_by("LOWER(email) = ?", params[:email].to_s.downcase)
 
     unless user&.authenticate(params[:password].to_s)
-      return render json: { error: "invalid_credentials" }, status: :unauthorized
+	  return render_error(code: "invalid_credentials", message: "Invalid email or password", status: :unauthorized)
     end
 
     issue_session_for(user)
-    render json: { user: user_payload(user) }, status: :ok
+	  render_success({ user: user_payload(user) }, status: :ok)
   end
 
   def me
-    render json: { user: user_payload(current_user) }
+	  render_success({ user: user_payload(current_user) })
   end
 
   def logout

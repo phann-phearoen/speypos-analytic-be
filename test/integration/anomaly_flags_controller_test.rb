@@ -15,9 +15,9 @@ class AnomalyFlagsControllerTest < ActionDispatch::IntegrationTest
     get "/stores/#{stores(:one).id}/anomaly_flags", headers: { "HTTP_COOKIE" => cookie }
 
     assert_response :success
-    ids = response.parsed_body.fetch("anomaly_flags").map { |f| f["id"] }
+	  ids = response.parsed_body.fetch("data").fetch("anomaly_flags").map { |f| f["id"] }
     assert_includes ids, anomaly_flags(:one).id
-    pagination = response.parsed_body.fetch("pagination")
+	  pagination = response.parsed_body.fetch("meta").fetch("pagination")
     assert_equal 1, pagination["page"]
     assert_equal 50, pagination["per_page"]
     assert pagination["count"].positive?
@@ -30,7 +30,7 @@ class AnomalyFlagsControllerTest < ActionDispatch::IntegrationTest
     get "/stores/#{stores(:one).id}/anomaly_flags", params: { acknowledged: true }, headers: { "HTTP_COOKIE" => cookie }
 
     assert_response :success
-    flags = response.parsed_body.fetch("anomaly_flags")
+	  flags = response.parsed_body.fetch("data").fetch("anomaly_flags")
     assert flags.all? { |f| f["acknowledged"] }
   end
 
@@ -42,7 +42,7 @@ class AnomalyFlagsControllerTest < ActionDispatch::IntegrationTest
     patch "/stores/#{flag.store_id}/anomaly_flags/#{flag.id}", headers: { "HTTP_COOKIE" => cookie }, as: :json
 
     assert_response :success
-    body = response.parsed_body
+	  body = response.parsed_body.fetch("data")
     assert_equal true, body["acknowledged"]
     assert body["acknowledged_at"].present?
   end
@@ -55,7 +55,7 @@ class AnomalyFlagsControllerTest < ActionDispatch::IntegrationTest
     post "/stores/#{flag.store_id}/anomaly_flags/acknowledge", params: { ids: [flag.id] }, headers: { "HTTP_COOKIE" => cookie }, as: :json
 
     assert_response :success
-    body = response.parsed_body
+	  body = response.parsed_body.fetch("data")
     assert_includes body["acknowledged_ids"], flag.id
     flag.reload
     assert flag.acknowledged?

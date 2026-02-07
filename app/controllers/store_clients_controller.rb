@@ -4,12 +4,12 @@ class StoreClientsController < ApplicationController
 
   def index
     require_store_owner!(@store)
-    render json: { store_clients: @store.store_clients.map { |client| store_client_payload(client) } }, status: :ok
+	  render_success({ store_clients: @store.store_clients.map { |client| store_client_payload(client) } }, status: :ok)
   end
 
   def show
     require_store_owner!(@store)
-    render json: store_client_payload(store_client), status: :ok
+	  render_success(store_client_payload(store_client), status: :ok)
   end
 
   def create
@@ -18,9 +18,9 @@ class StoreClientsController < ApplicationController
     client = @store.store_clients.new(store_client_params)
 
     if client.save
-      render json: store_client_payload(client, include_api_key: true), status: :created
+	  render_success(store_client_payload(client, include_api_key: true), status: :created)
     else
-      render json: { error: "invalid_store_client", details: client.errors.full_messages }, status: :unprocessable_entity
+	  render_error(code: "invalid_store_client", message: "Validation failed", details: client.errors.full_messages, status: :unprocessable_entity)
     end
   end
 
@@ -30,7 +30,7 @@ class StoreClientsController < ApplicationController
     client = store_client
     client.rotate_api_key!
 
-    render json: store_client_payload(client, include_api_key: true), status: :ok
+	  render_success(store_client_payload(client, include_api_key: true), status: :ok)
   end
 
   private

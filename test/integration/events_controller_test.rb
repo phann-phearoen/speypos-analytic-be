@@ -18,7 +18,7 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    assert_equal batch.id, response.parsed_body["event_batch_id"]
+	  assert_equal batch.id, response.parsed_body.dig("data", "event_batch_id")
   end
 
   test "api key cannot append to batch in another store" do
@@ -41,7 +41,7 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_entity
-    assert_includes response.parsed_body["details"].join, "total must be a number"
+	  assert_includes Array(response.parsed_body.dig("errors", 0, "details")).join, "total must be a number"
   end
 
   test "store member can append event" do

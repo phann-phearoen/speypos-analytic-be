@@ -22,7 +22,7 @@ class StoreUsersControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    payload = response.parsed_body
+	  payload = response.parsed_body.fetch("data")
     assert_equal "manager", payload["role"]
   end
 

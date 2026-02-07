@@ -20,7 +20,7 @@ class MenuItemTrackerMappingsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    assert_equal 1.5, response.parsed_body["quantity"].to_f
+	  assert_equal 1.5, response.parsed_body.dig("data", "quantity").to_f
   end
 
   test "non-owner cannot create mapping" do

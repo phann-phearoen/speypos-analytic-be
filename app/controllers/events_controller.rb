@@ -5,7 +5,7 @@ class EventsController < ApplicationController
 
   def index
     events = @event_batch.events.order(:occurred_at, :id)
-    render json: { events: events.map { |event| event_payload(event) } }, status: :ok
+	  render_success({ events: events.map { |event| event_payload(event) } }, status: :ok)
   end
 
   def create
@@ -16,11 +16,11 @@ class EventsController < ApplicationController
       if event.save
         event_payload[:success] = true
         event_payload[:event_id] = event.id
-        render json: event_payload(event), status: :created
+	      render_success(event_payload(event), status: :created)
       else
         event_payload[:success] = false
         event_payload[:errors] = event.errors.full_messages
-        render json: { error: "invalid_event", details: event.errors.full_messages }, status: :unprocessable_entity
+	      render_error(code: "invalid_event", message: "Validation failed", details: event.errors.full_messages, status: :unprocessable_entity)
       end
     end
   end

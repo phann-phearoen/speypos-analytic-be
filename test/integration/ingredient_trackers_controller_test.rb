@@ -17,7 +17,7 @@ class IngredientTrackersControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    assert_equal "Beans", response.parsed_body["name"]
+	  assert_equal "Beans", response.parsed_body.dig("data", "name")
   end
 
   test "manager cannot create ingredient tracker" do
@@ -34,7 +34,7 @@ class IngredientTrackersControllerTest < ActionDispatch::IntegrationTest
     get "/stores/#{stores(:one).id}/ingredient_trackers", headers: { "HTTP_COOKIE" => cookie }
 
     assert_response :success
-    ids = response.parsed_body.fetch("ingredient_trackers").map { |t| t["id"] }
+	  ids = response.parsed_body.fetch("data").fetch("ingredient_trackers").map { |t| t["id"] }
     assert_includes ids, ingredient_trackers(:one).id
     refute_includes ids, ingredient_trackers(:two).id
   end

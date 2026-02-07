@@ -6,20 +6,20 @@ class IngredientTrackersController < ApplicationController
 
   def index
     trackers = @store.ingredient_trackers.order(:name)
-    render json: { ingredient_trackers: trackers.map { |t| tracker_payload(t) } }, status: :ok
+	  render_success({ ingredient_trackers: trackers.map { |t| tracker_payload(t) } }, status: :ok)
   end
 
   def show
-    render json: tracker_payload(@tracker), status: :ok
+	  render_success(tracker_payload(@tracker), status: :ok)
   end
 
   def create
     tracker = @store.ingredient_trackers.new(tracker_params)
 
     if tracker.save
-      render json: tracker_payload(tracker), status: :created
+	  render_success(tracker_payload(tracker), status: :created)
     else
-      render json: { error: "invalid_ingredient_tracker", details: tracker.errors.full_messages }, status: :unprocessable_entity
+	  render_error(code: "invalid_ingredient_tracker", message: "Validation failed", details: tracker.errors.full_messages, status: :unprocessable_entity)
     end
   end
 

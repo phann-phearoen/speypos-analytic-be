@@ -77,11 +77,11 @@ module Authentication
   end
 
   def render_unauthorized(error)
-    render json: { error: "unauthorized", message: error.message }, status: :unauthorized
+	render_error(code: "unauthorized", message: error.message, status: :unauthorized)
   end
 
   def render_forbidden(error)
-    render json: { error: "forbidden", message: error.message }, status: :forbidden
+	render_error(code: "forbidden", message: error.message, status: :forbidden)
   end
 
   def set_actor_env(type:, id:)
