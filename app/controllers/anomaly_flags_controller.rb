@@ -16,15 +16,15 @@ class AnomalyFlagsController < ApplicationController
     flags = flags.order(triggered_at: :desc, created_at: :desc)
     paginated_flags, pagination = paginate(flags)
 
-	  render_success({ anomaly_flags: paginated_flags.map { |flag| flag_payload(flag) } }, status: :ok, meta: { pagination: pagination })
+  	  render_success({ anomaly_flags: paginated_flags.map { |flag| flag_payload(flag) } }, status: :ok, meta: { pagination: pagination, required_role: "owner", allowed_actions: %w[list update acknowledge] })
   end
 
   def update
     if @flag.acknowledged?
-	  render_success(flag_payload(@flag), status: :ok)
+	  render_success(flag_payload(@flag), status: :ok, meta: { required_role: "owner", allowed_actions: %w[update acknowledge] })
     else
       @flag.acknowledge!
-	    render_success(flag_payload(@flag), status: :ok)
+	    render_success(flag_payload(@flag), status: :ok, meta: { required_role: "owner", allowed_actions: %w[update acknowledge] })
     end
   end
 
@@ -38,7 +38,7 @@ class AnomalyFlagsController < ApplicationController
       flag.acknowledge! unless flag.acknowledged?
     end
 
-	  render_success({ acknowledged_ids: flags.pluck(:id) }, status: :ok)
+	  render_success({ acknowledged_ids: flags.pluck(:id) }, status: :ok, meta: { required_role: "owner", allowed_actions: %w[acknowledge] })
   end
 
   private

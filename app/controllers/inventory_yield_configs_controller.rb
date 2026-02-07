@@ -5,7 +5,7 @@ class InventoryYieldConfigsController < ApplicationController
   before_action :set_config, only: :show
 
   def show
-	  render_success(yield_config_payload(@config), status: :ok)
+	  render_success(yield_config_payload(@config), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show update] })
   end
 
   def create
@@ -13,7 +13,7 @@ class InventoryYieldConfigsController < ApplicationController
     config = tracker.build_inventory_yield_config(expected_output_per_unit: yield_config_params[:expected_output_per_unit])
 
     if config.save
-	  render_success(yield_config_payload(config), status: :created)
+	  render_success(yield_config_payload(config), status: :created, meta: { required_role: "owner", allowed_actions: %w[show update] })
     else
 	  render_error(code: "invalid_inventory_yield_config", message: "Validation failed", details: config.errors.full_messages, status: :unprocessable_entity)
     end
@@ -24,7 +24,7 @@ class InventoryYieldConfigsController < ApplicationController
     config = tracker.inventory_yield_config || tracker.build_inventory_yield_config
 
     if config.update(yield_config_params)
-	  render_success(yield_config_payload(config), status: :ok)
+	  render_success(yield_config_payload(config), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show update] })
     else
 	  render_error(code: "invalid_inventory_yield_config", message: "Validation failed", details: config.errors.full_messages, status: :unprocessable_entity)
     end

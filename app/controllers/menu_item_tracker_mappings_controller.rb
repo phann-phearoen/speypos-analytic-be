@@ -6,11 +6,13 @@ class MenuItemTrackerMappingsController < ApplicationController
 
   def index
     mappings = @store.menu_item_tracker_mappings.includes(:menu_item_projection, :ingredient_tracker).order(:id)
-	  render_success({ menu_item_tracker_mappings: mappings.map { |m| mapping_payload(m) } }, status: :ok)
+    paginated, pagination = paginate(mappings)
+
+	  render_success({ menu_item_tracker_mappings: paginated.map { |m| mapping_payload(m) } }, status: :ok, meta: { pagination: pagination, required_role: "owner", allowed_actions: %w[list create] })
   end
 
   def show
-	  render_success(mapping_payload(@mapping), status: :ok)
+	  render_success(mapping_payload(@mapping), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show] })
   end
 
   def create
@@ -20,7 +22,7 @@ class MenuItemTrackerMappingsController < ApplicationController
     mapping = MenuItemTrackerMapping.new(menu_item_projection: projection, ingredient_tracker: tracker, quantity: mapping_params[:quantity])
 
     if mapping.save
-	  render_success(mapping_payload(mapping), status: :created)
+	  render_success(mapping_payload(mapping), status: :created, meta: { required_role: "owner", allowed_actions: %w[show] })
     else
 	  render_error(code: "invalid_menu_item_tracker_mapping", message: "Validation failed", details: mapping.errors.full_messages, status: :unprocessable_entity)
     end

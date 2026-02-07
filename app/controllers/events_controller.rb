@@ -5,7 +5,9 @@ class EventsController < ApplicationController
 
   def index
     events = @event_batch.events.order(:occurred_at, :id)
-	  render_success({ events: events.map { |event| event_payload(event) } }, status: :ok)
+    paginated_events, pagination = paginate(events)
+
+	  render_success({ events: paginated_events.map { |event| event_payload(event) } }, status: :ok, meta: { pagination: pagination, allowed_actions: %w[list create] })
   end
 
   def create

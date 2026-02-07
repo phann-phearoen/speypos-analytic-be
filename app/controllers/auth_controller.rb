@@ -44,6 +44,10 @@ class AuthController < ApplicationController
   end
 
   def user_payload(user)
-    { id: user.id, email: user.email }
+    memberships = StoreUser.where(user_id: user.id).pluck(:store_id, :role).map do |store_id, role|
+      { store_id: store_id, role: role }
+    end
+
+    { id: user.id, email: user.email, memberships: memberships }
   end
 end

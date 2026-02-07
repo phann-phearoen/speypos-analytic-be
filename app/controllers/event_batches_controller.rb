@@ -5,7 +5,9 @@ class EventBatchesController < ApplicationController
 
   def index
     batches = @store.event_batches.order(business_date: :desc, created_at: :desc)
-	  render_success({ event_batches: batches.map { |batch| event_batch_payload(batch) } }, status: :ok)
+    paginated_batches, pagination = paginate(batches)
+
+	  render_success({ event_batches: paginated_batches.map { |batch| event_batch_payload(batch) } }, status: :ok, meta: { pagination: pagination, allowed_actions: %w[list create] })
   end
 
   def show

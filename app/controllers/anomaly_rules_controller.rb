@@ -6,18 +6,18 @@ class AnomalyRulesController < ApplicationController
 
   def index
     rules = @store.anomaly_rules.order(:name)
-	  render_success({ anomaly_rules: rules.map { |r| rule_payload(r) } }, status: :ok)
+	  render_success({ anomaly_rules: rules.map { |r| rule_payload(r) } }, status: :ok, meta: { required_role: "owner", allowed_actions: %w[list create update delete] })
   end
 
   def show
-	  render_success(rule_payload(@rule), status: :ok)
+	  render_success(rule_payload(@rule), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show update delete] })
   end
 
   def create
     rule = @store.anomaly_rules.new(rule_params)
 
     if rule.save
-	  render_success(rule_payload(rule), status: :created)
+	  render_success(rule_payload(rule), status: :created, meta: { required_role: "owner", allowed_actions: %w[show update delete] })
     else
 	  render_error(code: "invalid_anomaly_rule", message: "Validation failed", details: rule.errors.full_messages, status: :unprocessable_entity)
     end
@@ -25,7 +25,7 @@ class AnomalyRulesController < ApplicationController
 
   def update
     if @rule.update(rule_params)
-	  render_success(rule_payload(@rule), status: :ok)
+	  render_success(rule_payload(@rule), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show update delete] })
     else
 	  render_error(code: "invalid_anomaly_rule", message: "Validation failed", details: @rule.errors.full_messages, status: :unprocessable_entity)
     end

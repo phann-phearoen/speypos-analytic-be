@@ -6,18 +6,20 @@ class MenuItemProjectionsController < ApplicationController
 
   def index
     projections = @store.menu_item_projections.order(:display_name)
-	  render_success({ menu_item_projections: projections.map { |p| projection_payload(p) } }, status: :ok)
+    paginated, pagination = paginate(projections)
+
+	  render_success({ menu_item_projections: paginated.map { |p| projection_payload(p) } }, status: :ok, meta: { pagination: pagination, required_role: "owner", allowed_actions: %w[list create] })
   end
 
   def show
-	  render_success(projection_payload(@projection), status: :ok)
+	  render_success(projection_payload(@projection), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show] })
   end
 
   def create
     projection = @store.menu_item_projections.new(projection_params)
 
     if projection.save
-	  render_success(projection_payload(projection), status: :created)
+	  render_success(projection_payload(projection), status: :created, meta: { required_role: "owner", allowed_actions: %w[show] })
     else
 	  render_error(code: "invalid_menu_item_projection", message: "Validation failed", details: projection.errors.full_messages, status: :unprocessable_entity)
     end

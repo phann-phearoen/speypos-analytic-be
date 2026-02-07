@@ -15,12 +15,14 @@ class AnomalyFlagsControllerTest < ActionDispatch::IntegrationTest
     get "/stores/#{stores(:one).id}/anomaly_flags", headers: { "HTTP_COOKIE" => cookie }
 
     assert_response :success
-	  ids = response.parsed_body.fetch("data").fetch("anomaly_flags").map { |f| f["id"] }
+    ids = response.parsed_body.fetch("data").fetch("anomaly_flags").map { |f| f["id"] }
     assert_includes ids, anomaly_flags(:one).id
-	  pagination = response.parsed_body.fetch("meta").fetch("pagination")
+    pagination = response.parsed_body.fetch("meta").fetch("pagination")
     assert_equal 1, pagination["page"]
     assert_equal 50, pagination["per_page"]
     assert pagination["count"].positive?
+    assert pagination["total"].positive?
+    assert pagination["total_pages"] >= 1
   end
 
   test "list can filter acknowledged" do

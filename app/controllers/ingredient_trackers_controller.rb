@@ -6,18 +6,20 @@ class IngredientTrackersController < ApplicationController
 
   def index
     trackers = @store.ingredient_trackers.order(:name)
-	  render_success({ ingredient_trackers: trackers.map { |t| tracker_payload(t) } }, status: :ok)
+    paginated, pagination = paginate(trackers)
+
+	  render_success({ ingredient_trackers: paginated.map { |t| tracker_payload(t) } }, status: :ok, meta: { pagination: pagination, required_role: "owner", allowed_actions: %w[list create] })
   end
 
   def show
-	  render_success(tracker_payload(@tracker), status: :ok)
+	  render_success(tracker_payload(@tracker), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show] })
   end
 
   def create
     tracker = @store.ingredient_trackers.new(tracker_params)
 
     if tracker.save
-	  render_success(tracker_payload(tracker), status: :created)
+	  render_success(tracker_payload(tracker), status: :created, meta: { required_role: "owner", allowed_actions: %w[show] })
     else
 	  render_error(code: "invalid_ingredient_tracker", message: "Validation failed", details: tracker.errors.full_messages, status: :unprocessable_entity)
     end
