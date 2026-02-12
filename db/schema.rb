@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_07_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_12_090000) do
   create_table "anomaly_flags", force: :cascade do |t|
     t.boolean "acknowledged", default: false, null: false
     t.datetime "acknowledged_at"
@@ -112,11 +112,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_07_110000) do
     t.string "api_key_digest", null: false
     t.datetime "created_at", null: false
     t.datetime "last_seen_at"
+    t.datetime "linked_at"
     t.string "name", null: false
     t.datetime "revoked_at"
     t.integer "store_id", null: false
     t.datetime "updated_at", null: false
     t.index ["api_key_digest"], name: "index_store_clients_on_api_key_digest", unique: true
+    t.index ["linked_at"], name: "index_store_clients_on_linked_at"
     t.index ["store_id", "name"], name: "index_store_clients_on_store_and_name", unique: true
     t.index ["store_id"], name: "index_store_clients_on_store_id"
   end

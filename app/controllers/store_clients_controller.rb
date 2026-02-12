@@ -55,7 +55,8 @@ class StoreClientsController < ApplicationController
       store_id: client.store_id,
       name: client.name,
       revoked_at: client.revoked_at,
-      last_seen_at: client.last_seen_at
+      last_seen_at: client.last_seen_at,
+      linked_at: client.linked_at
     }
 
     payload[:api_key] = client.plaintext_api_key if include_api_key

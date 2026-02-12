@@ -14,3 +14,10 @@ second_client:
   api_key_digest: <%= Digest::SHA256.hexdigest("second-api-key") %>
   revoked_at: 
   last_seen_at: 
+
+revoked_client:
+  store: one
+  name: POS Revoked
+  api_key_digest: <%= Digest::SHA256.hexdigest("revoked-api-key") %>
+  revoked_at: <%= Time.utc(2024, 1, 1) %>
+  last_seen_at: 

@@ -3,16 +3,31 @@ version: 1
 purpose: Guidance for POS devices/agents to push append-only events into SpeyPOS Cloud per store.
 base_urls:
   production: https://speypos-cloud.ryong.net
+  preview: https://preview--speypos-cloud-joy.lovable.app
   local_dev: http://localhost:3000
 authentication:
   header: X-Api-Key
-  scope: API key must belong to the store in the request path; no cross-store access.
+  scope: API key must belong to the store in the request path; use handshake first to learn the cloud store id.
   retrieval:
     create: POST /stores/:store_id/clients (owner-only) returns plaintext api_key once
     list: GET /stores/:store_id/clients and GET /stores/:store_id/clients/:id (digests only)
     rotate: POST /stores/:store_id/clients/:id/rotate returns new plaintext api_key once; old key stops working immediately
   storage: Persist api_key securely on the POS; the cloud never stores the plaintext. Rotate if leaked or on device replacement.
   header_usage: Send X-Api-Key: <api_key> on every ingest request. Do not prefix with Bearer.
+linking_flow:
+  purpose: Resolve the store id for the POS using only its API key (no prior store_id knowledge needed).
+  endpoint: POST /pos/handshake
+  request:
+    headers: { X-Api-Key: <api_key>, Content-Type: application/json }
+    body: {}
+  response_keys:
+    store: { id, name, timezone }
+    store_client: { id, name, linked_at, last_seen_at }
+  client_actions:
+    - Persist store.id as cloud_store_id in the POS database.
+    - Persist store_client.id for diagnostics if desired.
+    - Mark the local store record as linked and reuse cloud_store_id for all subsequent ingest calls.
+    - Re-run handshake after key rotation to refresh linked_at and store_client ids.
 request_contract:
   content_type: application/json
   envelope: All payloads are nested (event_batch: {...}) or (event: {...}); flat bodies are rejected.
@@ -20,8 +35,9 @@ request_contract:
   error_shape: { errors: [{ code, message, details? }], meta: { request_id } } with relevant HTTP status.
 ingestion_flow:
   steps:
-    - Create an event batch for the store: POST /stores/:store_id/event_batches with event_batch payload.
-    - Append events into that batch: POST /stores/:store_id/event_batches/:event_batch_id/events for each record.
+    - Perform handshake to learn cloud_store_id: POST /pos/handshake with X-Api-Key.
+    - Create an event batch for the store: POST /stores/:cloud_store_id/event_batches with event_batch payload.
+    - Append events into that batch: POST /stores/:cloud_store_id/event_batches/:event_batch_id/events for each record.
     - (Optional) Read back batches/events for reconciliation: GET /stores/:store_id/event_batches and GET /stores/:store_id/event_batches/:id.
   ordering: Send events in chronological order (occurred_at) per batch to keep analytics stable.
   immutability: Event batches and events are append-only. Corrections require sending new events; updates/deletes are rejected.
@@ -96,6 +112,7 @@ operational_practices:
   - Log request_id from meta for support traces.
 
 quick_recap:
-  - Authenticate every ingest call with X-Api-Key for the target store.
+  - Run handshake once per device to obtain cloud_store_id using only X-Api-Key, then cache it locally.
+  - Authenticate every ingest call with X-Api-Key for the target store (use cloud_store_id from handshake).
   - Create a batch, then stream ordered, append-only events with validated payload shapes.
   - Handle errors via the standard { errors, meta } envelope and reconcile by reading batches when needed.

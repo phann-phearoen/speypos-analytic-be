@@ -10,6 +10,8 @@ Rails.application.routes.draw do
   get "auth/me", to: "auth#me"
   delete "auth/logout", to: "auth#logout"
 
+  post "pos/handshake", to: "pos_handshakes#create"
+
   resources :stores, only: %i[create show] do
     resources :store_clients, path: "clients", only: %i[index create show] do
       post :rotate, on: :member

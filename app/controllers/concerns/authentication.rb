@@ -43,6 +43,23 @@ module Authentication
     end
   end
 
+  # Authenticate a store client using only the API key (no store scope).
+  # Useful for POS handshake when the client does not yet know its store_id.
+  def authenticate_store_client_by_key!(touch_last_seen: true)
+    api_key = api_key_header
+    raise AuthenticationError, "Missing API key" if api_key.blank?
+
+    client = StoreClient.find_by(api_key_digest: StoreClient.digest(api_key))
+    raise AuthenticationError, "Invalid API key" unless client
+    raise AuthenticationError, "Client revoked" if client.revoked_at.present?
+
+    @current_store_client = client
+    client.touch(:last_seen_at) if touch_last_seen
+
+    set_actor_env(type: "store_client", id: client.id)
+    client
+  end
+
   private
 
   def bearer_token

@@ -37,6 +37,7 @@ Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_R
 ## Authentication
 - Users (owners/managers) authenticate via JWT set in an HttpOnly cookie; store membership gates access.
 - POS clients authenticate with a per-store API key via `X-Api-Key`; keys are stored as SHA256 digests and can be rotated, immediately revoking the prior key.
+- POS store discovery: `POST /pos/handshake` accepts only the `X-Api-Key`, returns store metadata (id, name, timezone) plus store_client metadata (id, linked_at, last_seen_at); POS devices should cache the returned store id for subsequent ingest calls.
 
 ## Frontend API Primer
 - All responses are wrapped: `data` + `meta` with `request_id`; errors return `{ errors: [{ code, message, details? }], meta }`.
@@ -47,6 +48,7 @@ Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_R
 - Examples for mocking are in `docs/examples/` (auth login, store show, paginated event batches, validation error).
 
 ## POS Ingestion Endpoints
+- POS handshake (POS API key only): `POST /pos/handshake` returns store metadata so clients can cache the cloud store id; rejected if the key is invalid or revoked.
 - Store clients (owner-only management):
 	- `POST /stores/:store_id/clients` create a client and return the plaintext API key once.
 	- `GET /stores/:store_id/clients` and `GET /stores/:store_id/clients/:id` list/show clients (no digests exposed).
