@@ -7,7 +7,7 @@
 
 Rails.application.config.middleware.insert_before 0, Rack::Cors do
   allow do
-	origins "http://localhost:8080", "https://speypos-cloud.ryong.net", "https://preview--speypos-cloud-joy.lovable.app"
+	origins "http://localhost:3001", "https://speypos-cloud.ryong.net", "https://preview--speypos-cloud-joy.lovable.app"
 
     resource "*",
 			headers: :any,
