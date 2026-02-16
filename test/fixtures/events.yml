@@ -4,7 +4,10 @@ one:
   store: one
   event_batch: one
   event_type: ORDER_CREATED
-  payload: { total: 10, void_rate_percent: 2 }
+  payload:
+    total: 10
+    void_rate_percent: 2
+    items: []
   occurred_at: 2026-02-02 16:57:28
 
 two:
@@ -20,3 +23,36 @@ yield_shift:
   event_type: SHIFT_CLOSED
   payload: { yield_deviation_percent: 15, void_rate_percent: 3 }
   occurred_at: 2026-02-02 17:05:00
+
+order_with_items:
+  store: one
+  event_batch: one
+  event_type: ORDER_CREATED
+  payload:
+    total: 5000
+    items:
+      - menu_item_id: CAPPUCCINO
+        name: Cappuccino
+        quantity: 2
+        unit_price: 2500
+        total_price: 5000
+  occurred_at: 2026-02-02 18:00:00
+
+order_with_items_second_batch:
+  store: one
+  event_batch: order_batch
+  event_type: ORDER_CREATED
+  payload:
+    total: 3000
+    items:
+      - menu_item_id: CAPPUCCINO
+        name: Cappuccino
+        quantity: 1
+        unit_price: 3000
+        total_price: 3000
+      - menu_item_id: AMERICANO
+        name: Americano
+        quantity: 1
+        unit_price: 3000
+        total_price: 3000
+  occurred_at: 2026-02-03 09:00:00

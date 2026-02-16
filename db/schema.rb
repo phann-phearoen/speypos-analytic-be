@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_12_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_16_090000) do
   create_table "anomaly_flags", force: :cascade do |t|
     t.boolean "acknowledged", default: false, null: false
     t.datetime "acknowledged_at"
@@ -88,10 +88,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_12_090000) do
 
   create_table "menu_item_projections", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.integer "created_from_batch_id"
     t.string "display_name", null: false
     t.string "external_menu_item_id", null: false
+    t.datetime "first_seen_at"
+    t.datetime "last_seen_at"
     t.integer "store_id", null: false
     t.datetime "updated_at", null: false
+    t.index ["created_from_batch_id"], name: "index_menu_item_projections_on_created_from_batch_id"
     t.index ["store_id", "external_menu_item_id"], name: "index_menu_item_projections_on_store_and_external_id", unique: true
     t.index ["store_id", "external_menu_item_id"], name: "index_projections_on_store_and_external_id", unique: true
     t.index ["store_id"], name: "index_menu_item_projections_on_store_id"
@@ -161,6 +165,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_12_090000) do
   add_foreign_key "events", "stores"
   add_foreign_key "ingredient_trackers", "stores"
   add_foreign_key "inventory_yield_configs", "ingredient_trackers"
+  add_foreign_key "menu_item_projections", "event_batches", column: "created_from_batch_id"
   add_foreign_key "menu_item_projections", "stores"
   add_foreign_key "menu_item_tracker_mappings", "ingredient_trackers"
   add_foreign_key "menu_item_tracker_mappings", "menu_item_projections"

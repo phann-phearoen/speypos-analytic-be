@@ -1,5 +1,6 @@
 class MenuItemProjection < ApplicationRecord
   belongs_to :store
+  belongs_to :created_from_batch, class_name: "EventBatch", optional: true
 
   has_many :menu_item_tracker_mappings, dependent: :restrict_with_error
   has_many :ingredient_trackers, through: :menu_item_tracker_mappings

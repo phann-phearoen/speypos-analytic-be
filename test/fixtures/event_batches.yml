@@ -9,3 +9,8 @@ two:
   store: two
   business_date: 2026-02-02
   source: day_close
+
+order_batch:
+  store: one
+  business_date: 2026-02-03
+  source: manual

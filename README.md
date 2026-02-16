@@ -25,6 +25,8 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 ## Configuration APIs (owner-only, per store)
 - `POST/GET /stores/:store_id/ingredient_trackers` create/list trackers with `name` and `base_unit`.
 - `POST/GET /stores/:store_id/menu_item_projections` create/list projections with `external_menu_item_id` and `display_name`.
+- `GET /stores/:store_id/menu_item_projections/suggestions` returns candidate projections inferred from recent order events (`items[].menu_item_id`/`name`), with counts and first/last seen timestamps.
+- `POST /stores/:store_id/menu_item_projections/accept_suggestions` bulk-creates missing projections from suggestions; supports `dry_run` (default false) and `overwrite_display_name` (default false). Existing projections are not renamed unless overwrite is true; provenance timestamps are updated.
 - `POST/GET /stores/:store_id/menu_item_mappings` create/list mappings between projections and trackers with `quantity`; mappings are append-only and store-scoped.
 - `POST/PATCH/GET /stores/:store_id/inventory_yield_configs` manage expected yield per ingredient tracker (one config per tracker).
 - `POST/PATCH/GET/DELETE /stores/:store_id/anomaly_rules` manage anomaly rules with `rule_type` (yield_deviation, unusual_void_rate), thresholds, and enabled flag.

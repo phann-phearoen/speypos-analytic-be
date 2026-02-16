@@ -1,0 +1,99 @@
+# Menu Item Projections Workflow
+version: 1
+summary: |
+  Owner-driven flow to project POS menu items into the cloud from ORDER_CREATED events.
+  Supports preview (suggestions) and bulk accept with overwrite/dry-run controls.
+authentication:
+  user_role: owner
+  methods:
+    - http_only_cookie
+    - bearer_header
+entities:
+  projection:
+    fields:
+      - external_menu_item_id: POS menu_item_id from order items
+      - display_name: human-readable name
+      - first_seen_at: earliest occurrence timestamp
+      - last_seen_at: latest occurrence timestamp
+      - created_from_batch_id: event_batch that first introduced the item
+endpoints:
+  suggestions:
+    method: GET
+    path: /stores/{store_id}/menu_item_projections/suggestions
+    purpose: Preview inferred menu items from ORDER_CREATED events.
+    query:
+      - page (default 1)
+      - per_page (default 50, max 200)
+    response:
+      data:
+        suggestions:
+          - external_menu_item_id: string
+            display_name: string
+            occurrence_count: integer
+            first_seen_at: datetime
+            last_seen_at: datetime
+            source_batch_ids: [integer]
+        extraction_errors:
+          - event_id: integer
+            item_index: integer
+            message: string
+      meta:
+        required_role: owner
+        pagination: {page, per_page, count, total, total_pages, next_page?, prev_page?}
+  accept_suggestions:
+    method: POST
+    path: /stores/{store_id}/menu_item_projections/accept_suggestions
+    purpose: Create missing projections (optionally overwrite names) from current suggestions.
+    body:
+      dry_run: boolean (default false) # if true, reports only
+      overwrite_display_name: boolean (default false) # if true, updates existing display_name
+    behavior:
+      - Idempotent: reruns skip existing unless overwrite flag is set.
+      - Non-destructive by default: no deletes; no renames without overwrite.
+    response:
+      data:
+        summary:
+          created: [ { id?, external_menu_item_id, display_name } ]
+          updated: [ { id, external_menu_item_id, action: updated_display_name } ]
+          skipped: [ { id, external_menu_item_id, reason } ]
+          extraction_errors: same shape as suggestions
+          counts:
+            candidates: integer
+            created: integer
+            updated: integer
+            skipped: integer
+      meta:
+        required_role: owner
+notes:
+  - Source of truth is order event items; events are immutable, so suggestions are deterministic per ingest state.
+  - Quantity aggregation: sums item.quantity (defaults to 1 if missing/non-positive).
+  - Customizations/toppings are ignored for identity; mapping to ingredients stays manual via menu_item_mappings.
+  - Overwrite flag lets POS-driven renames propagate intentionally.
+examples:
+  suggestion_call:
+    request: GET /stores/123/menu_item_projections/suggestions?page=1&per_page=20
+    response:
+      data:
+        suggestions:
+          - external_menu_item_id: "4e9e9270-588f-40a4-bf44-24f3c836685f"
+            display_name: "Cafe Mocha"
+            occurrence_count: 12
+            first_seen_at: "2026-02-12T11:29:34Z"
+            last_seen_at: "2026-02-12T13:45:10Z"
+            source_batch_ids: [45]
+        extraction_errors: []
+  accept_call:
+    request:
+      method: POST
+      path: /stores/123/menu_item_projections/accept_suggestions
+      body: { dry_run: false, overwrite_display_name: false }
+    response:
+      data:
+        summary:
+          created:
+            - { id: 90, external_menu_item_id: "4e9e9270-588f-40a4-bf44-24f3c836685f", display_name: "Cafe Mocha" }
+          updated: []
+          skipped:
+            - { id: 12, external_menu_item_id: "CAPPUCCINO", reason: "already_exists" }
+          extraction_errors: []
+          counts: { candidates: 2, created: 1, updated: 0, skipped: 1 }

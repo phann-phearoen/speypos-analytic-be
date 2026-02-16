@@ -38,4 +38,66 @@ class MenuItemProjectionsControllerTest < ActionDispatch::IntegrationTest
     assert_includes ids, menu_item_projections(:one).id
     refute_includes ids, menu_item_projections(:two).id
   end
+
+  test "owner can view suggestions aggregated from order events" do
+    cookie = login_user(email: users(:owner_main).email)
+
+    get "/stores/#{stores(:one).id}/menu_item_projections/suggestions", headers: { "HTTP_COOKIE" => cookie }
+
+    assert_response :success
+    suggestions = response.parsed_body.fetch("data").fetch("suggestions")
+
+    cappuccino = suggestions.find { |s| s["external_menu_item_id"] == "CAPPUCCINO" }
+    americano = suggestions.find { |s| s["external_menu_item_id"] == "AMERICANO" }
+
+    assert_equal 3, cappuccino["occurrence_count"]
+    assert_includes cappuccino["source_batch_ids"], event_batches(:one).id
+    assert_includes cappuccino["source_batch_ids"], event_batches(:order_batch).id
+    assert_equal "Cappuccino", cappuccino["display_name"]
+    assert_equal 1, americano["occurrence_count"]
+  end
+
+  test "accept_suggestions dry_run reports without creating" do
+    cookie = login_user(email: users(:owner_main).email)
+
+    assert_no_difference -> { MenuItemProjection.count } do
+      post "/stores/#{stores(:one).id}/menu_item_projections/accept_suggestions", params: { dry_run: true }, headers: { "HTTP_COOKIE" => cookie }, as: :json
+    end
+
+    assert_response :success
+    summary = response.parsed_body.fetch("data").fetch("summary")
+    assert_equal 1, summary.dig("counts", "created")
+    assert_equal 1, summary.dig("counts", "skipped")
+  end
+
+  test "accept_suggestions creates missing projections without overwriting" do
+    cookie = login_user(email: users(:owner_main).email)
+
+    assert_difference -> { MenuItemProjection.count }, 1 do
+      post "/stores/#{stores(:one).id}/menu_item_projections/accept_suggestions", params: { dry_run: false }, headers: { "HTTP_COOKIE" => cookie }, as: :json
+    end
+
+    assert_response :success
+
+    cappuccino = menu_item_projections(:cappuccino_existing).reload
+    assert_equal "Cappuccino V1", cappuccino.display_name
+    assert_equal Time.zone.parse("2026-02-02 18:00:00"), cappuccino.first_seen_at
+    assert_equal Time.zone.parse("2026-02-03 09:00:00"), cappuccino.last_seen_at
+
+    americano = MenuItemProjection.find_by(external_menu_item_id: "AMERICANO", store: stores(:one))
+    assert_equal "Americano", americano.display_name
+  end
+
+  test "accept_suggestions can overwrite display name when flagged" do
+    cookie = login_user(email: users(:owner_main).email)
+
+    assert_difference -> { MenuItemProjection.count }, 1 do
+      post "/stores/#{stores(:one).id}/menu_item_projections/accept_suggestions", params: { dry_run: false, overwrite_display_name: true }, headers: { "HTTP_COOKIE" => cookie }, as: :json
+    end
+
+    assert_response :success
+
+    cappuccino = menu_item_projections(:cappuccino_existing).reload
+    assert_equal "Cappuccino", cappuccino.display_name
+  end
 end

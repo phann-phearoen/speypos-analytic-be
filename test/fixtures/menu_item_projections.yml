@@ -9,3 +9,8 @@ two:
   store: two
   external_menu_item_id: MyString
   display_name: MyString
+
+cappuccino_existing:
+  store: one
+  external_menu_item_id: CAPPUCCINO
+  display_name: Cappuccino V1

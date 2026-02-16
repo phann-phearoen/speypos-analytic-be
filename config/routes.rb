@@ -22,7 +22,12 @@ Rails.application.routes.draw do
     end
 
     resources :ingredient_trackers, only: %i[index show create]
-    resources :menu_item_projections, only: %i[index show create]
+    resources :menu_item_projections, only: %i[index show create] do
+      collection do
+        get :suggestions
+        post :accept_suggestions
+      end
+    end
     resources :menu_item_tracker_mappings, path: "menu_item_mappings", only: %i[index show create]
     resources :inventory_yield_configs, only: %i[show create update]
     resources :anomaly_rules, only: %i[index show create update destroy]
