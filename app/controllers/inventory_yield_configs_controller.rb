@@ -4,7 +4,20 @@ class InventoryYieldConfigsController < ApplicationController
   before_action -> { require_store_owner!(@store) }
   before_action :set_config, only: :show
 
+  def index
+    configs = InventoryYieldConfig
+      .joins(:ingredient_tracker)
+      .where(ingredient_trackers: { store_id: @store.id })
+      .order(:id)
+
+    paginated, pagination = paginate(configs)
+
+	  render_success({ inventory_yield_configs: paginated.map { |config| yield_config_payload(config) } }, status: :ok, meta: { pagination: pagination, required_role: "owner", allowed_actions: %w[list show create update] })
+  end
+
   def show
+	  return if performed?
+
 	  render_success(yield_config_payload(@config), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show update] })
   end
 
@@ -39,7 +52,9 @@ class InventoryYieldConfigsController < ApplicationController
   def set_config
     tracker = @store.ingredient_trackers.find(params[:id])
     @config = tracker.inventory_yield_config
-	  render_error(code: "not_found", message: "Inventory yield config not found", status: :not_found) unless @config
+    return if @config
+
+    render_error(code: "not_found", message: "Inventory yield config not found", status: :not_found)
   end
 
   def yield_config_params

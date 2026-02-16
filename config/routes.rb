@@ -12,8 +12,8 @@ Rails.application.routes.draw do
 
   post "pos/handshake", to: "pos_handshakes#create"
 
-  resources :stores, only: %i[create show] do
-    resources :store_clients, path: "clients", only: %i[index create show] do
+  resources :stores, only: %i[create show update] do
+    resources :store_clients, path: "clients", only: %i[index create show destroy] do
       post :rotate, on: :member
     end
 
@@ -29,7 +29,7 @@ Rails.application.routes.draw do
       end
     end
     resources :menu_item_tracker_mappings, path: "menu_item_mappings", only: %i[index show create]
-    resources :inventory_yield_configs, only: %i[show create update]
+    resources :inventory_yield_configs, only: %i[index show create update]
     resources :anomaly_rules, only: %i[index show create update destroy]
     resources :anomaly_flags, only: %i[index update] do
       collection do
@@ -37,6 +37,6 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :store_users, only: :create, path: "users"
+    resources :store_users, only: %i[index create], path: "users"
   end
 end

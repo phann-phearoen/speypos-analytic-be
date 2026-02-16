@@ -1,6 +1,6 @@
 class StoresController < ApplicationController
   before_action :authenticate_user!
-  before_action :set_store, only: :show
+  before_action :set_store, only: %i[show update]
 
   def create
     store = nil
@@ -19,6 +19,16 @@ class StoresController < ApplicationController
   def show
     require_store_member!(@store)
     render_success(store_payload(@store), status: :ok, meta: { required_role: "member", allowed_actions: %w[show] })
+  end
+
+  def update
+    require_store_owner!(@store)
+
+    if @store.update(store_params)
+      render_success(store_payload(@store), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show update] })
+    else
+	    render_error(code: "invalid_store", message: "Validation failed", details: @store.errors.full_messages, status: :unprocessable_entity)
+    end
   end
 
   private

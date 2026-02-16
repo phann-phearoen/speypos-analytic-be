@@ -149,6 +149,50 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+    patch:
+      summary: Update store (owner)
+      operationId: updateStore
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                store:
+                  $ref: '#/components/schemas/StoreUpdate'
+              required: [store]
+      responses:
+        '200':
+          description: Store updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Store'
+                      meta:
+                        allOf:
+                          - $ref: '#/components/schemas/Meta'
+                          - type: object
+                            properties:
+                              required_role: { type: string, example: "owner" }
+                              allowed_actions:
+                                type: array
+                                items: { type: string }
+                                example: ["show", "update"]
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /stores/{store_id}/event_batches:
     get:
       summary: List event batches (store client or member)
@@ -823,6 +867,48 @@ paths:
         '200': { $ref: '#/components/responses/MenuItemTrackerMappingShow' }
         '403': { $ref: '#/components/responses/Forbidden' }
   /stores/{store_id}/inventory_yield_configs:
+    get:
+      summary: List inventory yield configs (owner)
+      operationId: listInventoryYieldConfigs
+      parameters:
+        - in: path
+          name: store_id
+          required: true
+          schema: { type: integer }
+        - in: query
+          name: page
+          schema: { type: integer }
+        - in: query
+          name: per_page
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Inventory yield configs
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          inventory_yield_configs:
+                            type: array
+                            items: { $ref: '#/components/schemas/InventoryYieldConfig' }
+                      meta:
+                        allOf:
+                          - $ref: '#/components/schemas/Meta'
+                          - type: object
+                            properties:
+                              pagination: { $ref: '#/components/schemas/PaginationMeta' }
+                              required_role: { type: string, example: "owner" }
+                              allowed_actions:
+                                type: array
+                                items: { type: string }
+                                example: ["list", "show", "create", "update"]
+        '403': { $ref: '#/components/responses/Forbidden' }
     post:
       summary: Create inventory yield config (owner)
       operationId: createInventoryYieldConfig
@@ -972,6 +1058,26 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/StoreClientShow' }
         '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      summary: Revoke store client (owner)
+      operationId: revokeStoreClient
+      parameters:
+        - in: path
+          name: store_id
+          required: true
+          schema: { type: integer }
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Client revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeStoreClient'
+        '403': { $ref: '#/components/responses/Forbidden' }
   /stores/{store_id}/clients/{id}/rotate:
     post:
       summary: Rotate API key (owner)
@@ -990,6 +1096,48 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
 
   /stores/{store_id}/users:
+    get:
+      summary: List store users (owner)
+      operationId: listStoreUsers
+      parameters:
+        - in: path
+          name: store_id
+          required: true
+          schema: { type: integer }
+        - in: query
+          name: page
+          schema: { type: integer }
+        - in: query
+          name: per_page
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Store memberships
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          store_users:
+                            type: array
+                            items: { $ref: '#/components/schemas/StoreUser' }
+                      meta:
+                        allOf:
+                          - $ref: '#/components/schemas/Meta'
+                          - type: object
+                            properties:
+                              pagination: { $ref: '#/components/schemas/PaginationMeta' }
+                              required_role: { type: string, example: "owner" }
+                              allowed_actions:
+                                type: array
+                                items: { type: string }
+                                example: ["list", "create"]
+        '403': { $ref: '#/components/responses/Forbidden' }
     post:
       summary: Add store user (owner)
       operationId: addStoreUser
@@ -1250,6 +1398,11 @@ components:
         name: { type: string }
         timezone: { type: string }
         owner_user_id: { type: integer }
+    StoreUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        timezone: { type: string }
     AnomalyRule:
       type: object
       properties:
@@ -1358,6 +1511,7 @@ components:
         store_id: { type: integer }
         user_id: { type: integer }
         role: { type: string }
+        user_email: { type: string, format: email }
     StoreUserCreate:
       type: object
       properties:

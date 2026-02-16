@@ -6,7 +6,7 @@ class StoreClientsController < ApplicationController
     require_store_owner!(@store)
     paginated, pagination = paginate(@store.store_clients.order(:id))
 
-	  render_success({ store_clients: paginated.map { |client| store_client_payload(client) } }, status: :ok, meta: { pagination: pagination, required_role: "owner", allowed_actions: %w[list create rotate] })
+	  render_success({ store_clients: paginated.map { |client| store_client_payload(client) } }, status: :ok, meta: { pagination: pagination, required_role: "owner", allowed_actions: %w[list create rotate delete] })
   end
 
   def show
@@ -20,7 +20,7 @@ class StoreClientsController < ApplicationController
     client = @store.store_clients.new(store_client_params)
 
     if client.save
-	  render_success(store_client_payload(client, include_api_key: true), status: :created, meta: { required_role: "owner", allowed_actions: %w[show rotate] })
+	  render_success(store_client_payload(client, include_api_key: true), status: :created, meta: { required_role: "owner", allowed_actions: %w[show rotate delete] })
     else
 	  render_error(code: "invalid_store_client", message: "Validation failed", details: client.errors.full_messages, status: :unprocessable_entity)
     end
@@ -32,7 +32,16 @@ class StoreClientsController < ApplicationController
     client = store_client
     client.rotate_api_key!
 
-	  render_success(store_client_payload(client, include_api_key: true), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show rotate] })
+	  render_success(store_client_payload(client, include_api_key: true), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show rotate delete] })
+  end
+
+  def destroy
+    require_store_owner!(@store)
+
+    client = store_client
+    client.revoke!
+
+	  render_success(store_client_payload(client), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show rotate delete] })
   end
 
   private

@@ -2,6 +2,14 @@ class StoreUsersController < ApplicationController
   before_action :authenticate_user!
   before_action :set_store
 
+  def index
+    require_store_owner!(@store)
+
+    paginated, pagination = paginate(@store.store_users.includes(:user).order(:id))
+
+	  render_success({ store_users: paginated.map { |membership| store_user_payload(membership) } }, status: :ok, meta: { pagination: pagination, required_role: "owner", allowed_actions: %w[list create] })
+  end
+
   def create
     require_store_owner!(@store)
 
@@ -34,7 +42,8 @@ class StoreUsersController < ApplicationController
       id: membership.id,
       store_id: membership.store_id,
       user_id: membership.user_id,
-      role: membership.role
+      role: membership.role,
+      user_email: membership.user&.email
     }
   end
 end

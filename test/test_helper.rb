@@ -11,5 +11,10 @@ module ActiveSupport
     fixtures :all
 
     # Add more helper methods to be used by all tests here...
+
+    def auth_headers(user)
+      token = JsonWebToken.encode({ sub: user.id })
+      { "Authorization" => "Bearer #{token}" }
+    end
   end
 end

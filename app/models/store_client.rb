@@ -24,6 +24,10 @@ class StoreClient < ApplicationRecord
     plaintext_api_key
   end
 
+  def revoke!
+    update!(revoked_at: Time.current)
+  end
+
   def authenticate_api_key(raw_key)
     return false if raw_key.blank?
 
