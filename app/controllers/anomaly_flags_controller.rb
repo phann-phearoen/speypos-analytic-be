@@ -8,6 +8,7 @@ class AnomalyFlagsController < ApplicationController
     flags = @store.anomaly_flags.includes(:anomaly_rule, :event_batch)
     flags = flags.where(anomaly_rule_id: params[:anomaly_rule_id]) if params[:anomaly_rule_id].present?
     flags = flags.where(event_batch_id: params[:event_batch_id]) if params[:event_batch_id].present?
+    flags = flags.where(ingredient_tracker_id: params[:ingredient_tracker_id]) if params[:ingredient_tracker_id].present?
     if params.key?(:acknowledged)
       acknowledged = ActiveModel::Type::Boolean.new.cast(params[:acknowledged])
       flags = flags.where(acknowledged: acknowledged)
@@ -57,6 +58,7 @@ class AnomalyFlagsController < ApplicationController
       store_id: flag.store_id,
       anomaly_rule_id: flag.anomaly_rule_id,
       event_batch_id: flag.event_batch_id,
+      ingredient_tracker_id: flag.ingredient_tracker_id,
       message: flag.message,
       triggered_at: flag.triggered_at,
       acknowledged: flag.acknowledged,

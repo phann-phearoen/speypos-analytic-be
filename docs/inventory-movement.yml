@@ -1,0 +1,82 @@
+title: Inventory Movements & Exhaustion Rule
+version: 1
+purpose: Describe the data model, ingestion/materialization, consumption math, anomaly rule, and APIs for inventory movements and exhaustion detection.
+
+workflow:
+  steps:
+    - Owners add inflow/adjustment movements or rely on POS INVENTORY_* events to materialize movements automatically.
+    - POS sends ORDER_CREATED events; consumption is derived from menu_item_tracker_mappings and adjusted by inventory_yield_config when present.
+    - Event batch creation triggers EvaluateAnomaliesJob, which runs rules including inventory_exhausted to compare consumption vs available stock.
+    - When consumption exceeds available stock (minus threshold), an anomaly flag is created per ingredient; owners can acknowledge.
+    - Owners can list movements and flags to reconcile by adding/adjusting inventory.
+
+models:
+  inventory_movement:
+    table: inventory_movements
+    fields:
+      - store_id: integer, fk stores, required
+      - ingredient_tracker_id: integer, fk ingredient_trackers, required
+      - movement_type: enum[inflow, adjustment, outflow], required
+      - quantity: decimal(12,4), required (sign rules: inflow > 0, adjustment != 0, outflow < 0)
+      - occurred_at: datetime, default NOW, required
+      - source: string, e.g., manual | pos_event
+      - timestamps
+    notes:
+      - Append-only (updates/deletes raise)
+      - Store alignment enforced with ingredient_tracker
+
+  anomaly_flag additions:
+    - ingredient_tracker_id: optional fk to scope inventory_exhausted flags per ingredient
+    - Partial unique index on (store_id, anomaly_rule_id, ingredient_tracker_id) where ingredient_tracker_id IS NOT NULL
+
+  anomaly_rule:
+    - rule_type includes inventory_exhausted
+    - threshold_numeric used as allowed deficit (>= 0); if nil, treated as 0
+
+consumption_math:
+  - Source: ORDER_CREATED events (items array)
+  - Lookup menu_item_projection by external_menu_item_id/menu_item_id, then menu_item_tracker_mappings
+  - Raw usage = item.quantity * mapping.quantity
+  - Yield adjustment: if inventory_yield_config.expected_output_per_unit > 0, usage /= expected_output_per_unit
+  - Totals aggregated per ingredient_tracker
+
+availability_math:
+  - Sum inventory_movements.quantity per ingredient up to the cutoff (movement_type sign rules apply)
+  - INVENTORY_* events auto-create movements:
+      INVENTORY_ADDED -> movement_type inflow, quantity positive
+      INVENTORY_REMOVED -> adjustment, quantity negative
+      INVENTORY_ADJUSTED -> adjustment, quantity negative
+
+exhaustion_rule:
+  name: inventory_exhausted
+  trigger: when consumption > availability + threshold_numeric
+  scope: per ingredient_tracker
+  message: "Inventory exhausted for <ingredient>: over by <deficit>"
+  evaluation_window: events and movements with occurred_at <= latest event in the batch
+
+endpoints:
+  inventory_movements:
+    - GET /stores/:store_id/inventory_movements
+      query: ingredient_tracker_id (optional)
+      auth: owner
+      returns: list with pagination, fields { id, store_id, ingredient_tracker_id, movement_type, quantity, occurred_at, source }
+    - GET /stores/:store_id/inventory_movements/:id
+      auth: owner
+    - POST /stores/:store_id/inventory_movements
+      auth: owner
+      body: { inventory_movement: { ingredient_tracker_id, movement_type, quantity, occurred_at?, source? } }
+
+  events ingestion (POS):
+    - POST /stores/:store_id/event_batches
+    - POST /stores/:store_id/event_batches/:event_batch_id/events
+      INVENTORY_ADDED/REMOVED/ADJUSTED payload: { quantity, ingredient_tracker_id }
+      Side-effect: creates inventory_movement with signed quantity and source=pos_event when valid
+
+  anomaly flags:
+    - GET /stores/:store_id/anomaly_flags?ingredient_tracker_id=...
+    - POST /stores/:store_id/anomaly_flags/acknowledge { ids: [] }
+
+notes:
+  - Events and movements are append-only; corrections require new records.
+  - Store-boundary enforcement: ingredient_tracker_id must belong to the store on inventory events and movements.
+  - Yield configs optional; when absent or invalid, raw usage is used.

@@ -15,3 +15,10 @@ two:
   rule_type: unusual_void_rate
   threshold_numeric: 9.99
   threshold_percent: 9.99
+
+inventory_exhausted:
+  store: one
+  name: Inventory exhausted
+  enabled: true
+  rule_type: inventory_exhausted
+  threshold_numeric: 0

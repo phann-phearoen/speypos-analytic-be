@@ -10,13 +10,14 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_16_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_17_121500) do
   create_table "anomaly_flags", force: :cascade do |t|
     t.boolean "acknowledged", default: false, null: false
     t.datetime "acknowledged_at"
     t.integer "anomaly_rule_id", null: false
     t.datetime "created_at", null: false
     t.integer "event_batch_id", null: false
+    t.integer "ingredient_tracker_id"
     t.string "message", null: false
     t.integer "store_id", null: false
     t.datetime "triggered_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
@@ -24,7 +25,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_090000) do
     t.index ["acknowledged"], name: "index_anomaly_flags_on_acknowledged"
     t.index ["anomaly_rule_id"], name: "index_anomaly_flags_on_anomaly_rule_id"
     t.index ["event_batch_id"], name: "index_anomaly_flags_on_event_batch_id"
+    t.index ["ingredient_tracker_id"], name: "index_anomaly_flags_on_ingredient_tracker_id"
     t.index ["store_id", "anomaly_rule_id", "event_batch_id"], name: "index_flags_on_store_rule_batch", unique: true
+    t.index ["store_id", "anomaly_rule_id", "ingredient_tracker_id"], name: "index_flags_on_store_rule_and_ingredient", unique: true, where: "ingredient_tracker_id IS NOT NULL"
     t.index ["store_id"], name: "index_anomaly_flags_on_store_id"
   end
 
@@ -75,6 +78,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_090000) do
     t.index ["store_id", "name"], name: "index_ingredient_trackers_on_store_id_and_name", unique: true
     t.index ["store_id", "name"], name: "index_trackers_on_store_and_name", unique: true
     t.index ["store_id"], name: "index_ingredient_trackers_on_store_id"
+  end
+
+  create_table "inventory_movements", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "ingredient_tracker_id", null: false
+    t.string "movement_type", default: "inflow", null: false
+    t.datetime "occurred_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.decimal "quantity", precision: 12, scale: 4, null: false
+    t.string "source", default: "manual", null: false
+    t.integer "store_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ingredient_tracker_id", "occurred_at"], name: "idx_on_ingredient_tracker_id_occurred_at_087c173c30"
+    t.index ["ingredient_tracker_id"], name: "index_inventory_movements_on_ingredient_tracker_id"
+    t.index ["store_id", "occurred_at"], name: "index_inventory_movements_on_store_id_and_occurred_at"
+    t.index ["store_id"], name: "index_inventory_movements_on_store_id"
   end
 
   create_table "inventory_yield_configs", force: :cascade do |t|
@@ -158,12 +176,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_16_090000) do
 
   add_foreign_key "anomaly_flags", "anomaly_rules"
   add_foreign_key "anomaly_flags", "event_batches"
+  add_foreign_key "anomaly_flags", "ingredient_trackers"
   add_foreign_key "anomaly_flags", "stores"
   add_foreign_key "anomaly_rules", "stores"
   add_foreign_key "event_batches", "stores"
   add_foreign_key "events", "event_batches"
   add_foreign_key "events", "stores"
   add_foreign_key "ingredient_trackers", "stores"
+  add_foreign_key "inventory_movements", "ingredient_trackers"
+  add_foreign_key "inventory_movements", "stores"
   add_foreign_key "inventory_yield_configs", "ingredient_trackers"
   add_foreign_key "menu_item_projections", "event_batches", column: "created_from_batch_id"
   add_foreign_key "menu_item_projections", "stores"

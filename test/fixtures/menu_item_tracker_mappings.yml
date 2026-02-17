@@ -9,3 +9,8 @@ two:
   menu_item_projection: two
   ingredient_tracker: two
   quantity: 9.99
+
+cappuccino:
+  menu_item_projection: cappuccino_existing
+  ingredient_tracker: one
+  quantity: 1.0

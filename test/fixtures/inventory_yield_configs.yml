@@ -2,7 +2,7 @@
 
 one:
   ingredient_tracker: one
-  expected_output_per_unit: 9.99
+  expected_output_per_unit: 1.0
 
 two:
   ingredient_tracker: two

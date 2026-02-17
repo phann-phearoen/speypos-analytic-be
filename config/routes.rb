@@ -30,6 +30,7 @@ Rails.application.routes.draw do
     end
     resources :menu_item_tracker_mappings, path: "menu_item_mappings", only: %i[index show create]
     resources :inventory_yield_configs, only: %i[index show create update]
+    resources :inventory_movements, only: %i[index show create]
     resources :anomaly_rules, only: %i[index show create update destroy]
     resources :anomaly_flags, only: %i[index update] do
       collection do
