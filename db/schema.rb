@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_17_131000) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_20_080000) do
   create_table "anomaly_flags", force: :cascade do |t|
     t.boolean "acknowledged", default: false, null: false
     t.datetime "acknowledged_at"
@@ -174,7 +174,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_17_131000) do
     t.integer "owner_user_id", null: false
     t.string "timezone", null: false
     t.datetime "updated_at", null: false
-    t.index ["owner_user_id"], name: "index_stores_on_owner_user_id", unique: true
+    t.index ["owner_user_id"], name: "index_stores_on_owner_user_id"
   end
 
   create_table "users", force: :cascade do |t|
