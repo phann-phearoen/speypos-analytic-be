@@ -4,7 +4,7 @@ personas:
     capabilities:
       - Full store administration
       - Issue/rotate POS API keys
-      - Manage anomaly rules, mappings, yields, and store users
+      - Manage anomaly rules, mappings, yields, store users, and notifications
   - role: manager
     capabilities:
       - View store data and analytics
@@ -65,6 +65,17 @@ pages:
       - POST /stores/:store_id/clients/:id/rotate
     notes:
       - Rotate returns new plaintext key once; prior key revoked immediately
+
+  - id: notification_settings
+    title: Notification settings
+    audience: [owner]
+    endpoints:
+      - GET /stores/:store_id/notification_setting
+      - PATCH /stores/:store_id/notification_setting
+    notes:
+      - Fields: telegram_enabled (bool), telegram_chat_id (string)
+      - Owner-only; store-scoped; silently no-op in backend when disabled or missing chat id/token
+      - UI should surface required_role/allowed_actions from meta for gating
 
   - id: event_batches
     title: Event batches and events

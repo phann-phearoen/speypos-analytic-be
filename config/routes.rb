@@ -38,6 +38,8 @@ Rails.application.routes.draw do
       end
     end
 
+    resource :notification_setting, only: %i[show update], controller: "store_notification_settings"
+
     resources :store_users, only: %i[index create], path: "users"
   end
 end

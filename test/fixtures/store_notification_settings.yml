@@ -1,0 +1,11 @@
+store_one_notifications:
+  id: <%= ActiveRecord::FixtureSet.identify(:store_one_notifications) %>
+  store: one
+  telegram_enabled: true
+  telegram_chat_id: "123456"
+
+store_two_notifications_disabled:
+  id: <%= ActiveRecord::FixtureSet.identify(:store_two_notifications_disabled) %>
+  store: two
+  telegram_enabled: false
+  telegram_chat_id: "999999"

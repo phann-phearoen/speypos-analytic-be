@@ -33,6 +33,7 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 - `GET /stores/:store_id/anomaly_flags` list anomaly flags (owner-only) with filters (`anomaly_rule_id`, `event_batch_id`, `acknowledged`, `page`, `per_page`) and pagination metadata.
 - `PATCH /stores/:store_id/anomaly_flags/:id` acknowledge a flag (sets `acknowledged`, `acknowledged_at`).
 - `POST /stores/:store_id/anomaly_flags/acknowledge` bulk acknowledge flags by ids.
+- `GET/PATCH /stores/:store_id/notification_setting` manage Telegram delivery configuration (owner-only) with `telegram_enabled` and `telegram_chat_id`; notifications silently no-op if disabled or missing.
 
 Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_REMOVED, INVENTORY_ADJUSTED.
 
@@ -65,6 +66,9 @@ Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_R
 2) Install gems: `bundle install`.
 3) Set up the database: `bin/rails db:prepare` (creates and migrates SQLite DBs).
 4) Run the test suite: `bin/rails test`.
+
+## Notifications
+- Set `TELEGRAM_BOT_TOKEN` to enable Telegram delivery. Each store can toggle delivery and set its chat id via the notification setting endpoint; delivery silently skips when the token or chat id is absent.
 
 ## Notes and Constraints
 - Event and mapping records are append-only at the model level to protect auditability.

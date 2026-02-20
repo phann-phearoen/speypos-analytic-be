@@ -10,6 +10,7 @@ class Store < ApplicationRecord
 	has_many :menu_item_tracker_mappings, through: :menu_item_projections
 	has_many :anomaly_rules, dependent: :restrict_with_error
 	has_many :anomaly_flags, dependent: :destroy
+	has_one :notification_setting, class_name: "StoreNotificationSetting", dependent: :destroy
 
 	belongs_to :owner_user, class_name: "User"
 

@@ -523,6 +523,81 @@ paths:
                       request_id: req-abc123
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /stores/{store_id}/notification_setting:
+    get:
+      summary: Show notification setting (owner)
+      operationId: getNotificationSetting
+      parameters:
+        - in: path
+          name: store_id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Notification setting
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/NotificationSetting'
+                      meta:
+                        allOf:
+                          - $ref: '#/components/schemas/Meta'
+                          - type: object
+                            properties:
+                              required_role: { type: string, example: "owner" }
+                              allowed_actions:
+                                type: array
+                                items: { type: string }
+                                example: ["show", "update"]
+        '403': { $ref: '#/components/responses/Forbidden' }
+    patch:
+      summary: Update notification setting (owner)
+      operationId: updateNotificationSetting
+      parameters:
+        - in: path
+          name: store_id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notification_setting:
+                  $ref: '#/components/schemas/NotificationSettingUpdate'
+              required: [notification_setting]
+      responses:
+        '200':
+          description: Notification setting updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/NotificationSetting'
+                      meta:
+                        allOf:
+                          - $ref: '#/components/schemas/Meta'
+                          - type: object
+                            properties:
+                              required_role: { type: string, example: "owner" }
+                              allowed_actions:
+                                type: array
+                                items: { type: string }
+                                example: ["show", "update"]
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
   /stores/{store_id}/anomaly_rules:
     get:
       summary: List anomaly rules (owner)
@@ -1432,6 +1507,13 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/MenuItemTrackerMapping'
+    EnvelopeNotificationSetting:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/NotificationSetting'
     EnvelopeInventoryYieldConfig:
       allOf:
         - $ref: '#/components/schemas/Envelope'
@@ -1693,6 +1775,29 @@ components:
         user_id: { type: integer }
         role: { type: string }
       required: [user_id]
+    NotificationSetting:
+      type: object
+      properties:
+        id: { type: integer }
+        store_id: { type: integer }
+        telegram_enabled: { type: boolean }
+        telegram_chat_id:
+          anyOf:
+            - type: string
+            - type: 'null'
+        last_notified_flag_id:
+          anyOf:
+            - type: integer
+            - type: 'null'
+      required: [id, store_id, telegram_enabled]
+    NotificationSettingUpdate:
+      type: object
+      properties:
+        telegram_enabled: { type: boolean }
+        telegram_chat_id:
+          anyOf:
+            - type: string
+            - type: 'null'
     Event:
       type: object
       properties:

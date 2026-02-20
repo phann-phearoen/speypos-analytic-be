@@ -7,7 +7,18 @@ class AnomalyFlag < ApplicationRecord
   validates :message, presence: true
   validates :acknowledged, inclusion: { in: [true, false] }
 
+  after_commit :enqueue_notification_delivery, on: :create
+
   def acknowledge!
     update!(acknowledged: true, acknowledged_at: Time.current)
+  end
+
+  private
+
+  def enqueue_notification_delivery
+    setting = store.notification_setting
+    return unless setting&.telegram_configured?
+
+    SendTelegramNotificationJob.perform_later(id)
   end
 end
