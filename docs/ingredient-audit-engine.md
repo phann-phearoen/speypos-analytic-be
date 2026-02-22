@@ -14,15 +14,13 @@ Ingredient tracking is an on-demand audit engine for owner review. It provides t
 3. `IngredientAudit::ConsumptionCalculator` computes expected consumption for a session window:
    - `occurred_at >= start_date`
    - and `occurred_at <= ended_at` when ended.
-4. Owners add manual inflows via `InventoryMovement` (`movement_type = inflow`), optionally linked to the audit session.
-5. `IngredientAudit::RemainingEstimator` computes:
-   - `estimated_remaining = initial_quantity + manual_inflows - expected_consumption`
+4. `IngredientAudit::RemainingEstimator` computes:
+   - `estimated_remaining = initial_quantity - expected_consumption`
 
 ## API Workflow
 - Start session: `POST /stores/:store_id/ingredient_audit_sessions`
 - View dashboard: `GET /stores/:store_id/ingredient_audit_sessions/:id`
 - End session: `PATCH /stores/:store_id/ingredient_audit_sessions/:id`
-- Add inflow: `POST /stores/:store_id/inventory_movements` with `audit_session_id`
 
 ## Notes
 - Sessions are optional and owner-controlled.

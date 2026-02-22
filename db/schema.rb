@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_22_110300) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_22_120000) do
   create_table "daily_sales_summaries", force: :cascade do |t|
     t.date "business_date", null: false
     t.datetime "created_at", null: false
@@ -68,23 +68,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_22_110300) do
     t.datetime "updated_at", null: false
     t.index ["store_id", "name"], name: "index_ingredient_trackers_on_store_id_and_name", unique: true
     t.index ["store_id"], name: "index_ingredient_trackers_on_store_id"
-  end
-
-  create_table "inventory_movements", force: :cascade do |t|
-    t.integer "audit_session_id"
-    t.datetime "created_at", null: false
-    t.integer "ingredient_tracker_id", null: false
-    t.string "movement_type", default: "inflow", null: false
-    t.datetime "occurred_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
-    t.decimal "quantity", precision: 12, scale: 4, null: false
-    t.string "source", default: "manual", null: false
-    t.integer "store_id", null: false
-    t.datetime "updated_at", null: false
-    t.index ["audit_session_id"], name: "index_inventory_movements_on_audit_session_id"
-    t.index ["ingredient_tracker_id", "occurred_at"], name: "idx_on_ingredient_tracker_id_occurred_at_087c173c30"
-    t.index ["ingredient_tracker_id"], name: "index_inventory_movements_on_ingredient_tracker_id"
-    t.index ["store_id", "occurred_at"], name: "index_inventory_movements_on_store_id_and_occurred_at"
-    t.index ["store_id"], name: "index_inventory_movements_on_store_id"
   end
 
   create_table "menu_item_projections", force: :cascade do |t|
@@ -197,9 +180,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_22_110300) do
   add_foreign_key "events", "stores"
   add_foreign_key "ingredient_audit_sessions", "ingredient_trackers"
   add_foreign_key "ingredient_trackers", "stores"
-  add_foreign_key "inventory_movements", "ingredient_audit_sessions", column: "audit_session_id"
-  add_foreign_key "inventory_movements", "ingredient_trackers"
-  add_foreign_key "inventory_movements", "stores"
   add_foreign_key "menu_item_projections", "event_batches", column: "created_from_batch_id"
   add_foreign_key "menu_item_projections", "stores"
   add_foreign_key "menu_item_tracker_mappings", "ingredient_trackers"

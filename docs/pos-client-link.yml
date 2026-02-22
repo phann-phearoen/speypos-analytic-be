@@ -56,9 +56,6 @@ event_batch_contract:
 allowed_event_types:
   - ORDER_CREATED
   - SHIFT_CLOSED
-  - INVENTORY_ADDED
-  - INVENTORY_REMOVED
-  - INVENTORY_ADJUSTED
 
 event_contract:
   required_fields:
@@ -79,21 +76,6 @@ event_contract:
         yield_deviation_percent: numeric if present
         yield_deviation: numeric if present
         void_rate_percent: numeric if present
-    INVENTORY_ADDED:
-      required: [quantity, ingredient_tracker_id]
-      rules:
-        quantity: numeric
-        ingredient_tracker_id: present
-    INVENTORY_REMOVED:
-      required: [quantity, ingredient_tracker_id]
-      rules:
-        quantity: numeric
-        ingredient_tracker_id: present
-    INVENTORY_ADJUSTED:
-      required: [quantity, ingredient_tracker_id]
-      rules:
-        quantity: numeric
-        ingredient_tracker_id: present
   sample_request: |
     POST /stores/123/event_batches/456/events
     Headers: { X-Api-Key: <api_key>, Content-Type: application/json }

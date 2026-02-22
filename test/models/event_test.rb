@@ -1,7 +1,7 @@
 require "test_helper"
 
 class EventTest < ActiveSupport::TestCase
-  fixtures :stores, :event_batches, :events, :ingredient_trackers, :inventory_movements
+  fixtures :stores, :event_batches, :events, :ingredient_trackers
 
   test "store must match batch" do
     event = Event.new(store: stores(:one), event_batch: event_batches(:two), event_type: "ORDER_CREATED", payload: { total: 5 }, occurred_at: Time.current)
@@ -30,22 +30,22 @@ class EventTest < ActiveSupport::TestCase
     assert event.valid?
   end
 
-  test "inventory events are accepted without affecting stock state" do
+  test "rejects unsupported event type" do
     event = Event.new(store: stores(:one), event_batch: event_batches(:one), event_type: "INVENTORY_ADDED", payload: { quantity: nil }, occurred_at: Time.current)
 
-    assert event.valid?
+    refute event.valid?
+    assert_includes event.errors[:event_type], "is not included in the list"
   end
 
-  test "inventory events do not materialize inventory movements" do
-    tracker = ingredient_trackers(:one)
+  test "shift closed events are persisted as append-only events" do
     batch = event_batches(:one)
 
-    assert_no_difference -> { InventoryMovement.count } do
+    assert_difference -> { Event.count }, 1 do
       Event.create!(
         store: batch.store,
         event_batch: batch,
-        event_type: "INVENTORY_ADDED",
-        payload: { quantity: 2, ingredient_tracker_id: tracker.id },
+        event_type: "SHIFT_CLOSED",
+        payload: { yield_deviation_percent: 2 },
         occurred_at: Time.current
       )
     end

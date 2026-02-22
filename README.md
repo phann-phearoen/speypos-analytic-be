@@ -28,7 +28,6 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 - `POST /stores/:store_id/menu_item_projections/accept_suggestions` bulk-creates missing projections from suggestions; supports `dry_run` (default false) and `overwrite_display_name` (default false). Existing projections are not renamed unless overwrite is true; provenance timestamps are updated.
 - `POST/GET /stores/:store_id/menu_item_mappings` create/list mappings between projections and trackers with `quantity`; mappings are append-only and store-scoped.
 - `POST/GET/PATCH/DELETE /stores/:store_id/ingredient_audit_sessions` manage owner-driven audit sessions.
-- `POST/GET /stores/:store_id/inventory_movements` records manual inflows; can optionally attach an inflow to an active audit session via `audit_session_id`.
 - `GET/PATCH /stores/:store_id/notification_setting` manage Telegram delivery configuration (owner-only) with `telegram_enabled` and `telegram_chat_id`; notifications silently no-op if disabled or missing.
 
 ## Reporting & Dashboard APIs
@@ -38,7 +37,7 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 - Weekly report generation is idempotent per `(store_id, week_start_date)` and uses store timezone (Monday–Sunday business week).
 - Daily sales summaries are incrementally refreshed from `ORDER_CREATED` ingest events.
 
-Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_REMOVED, INVENTORY_ADJUSTED.
+Event types supported: ORDER_CREATED, SHIFT_CLOSED.
 
 ## Ingredient Tracking (On-Demand Audit)
 - Ingredient tracking is an **on-demand ingredient audit system**.
@@ -49,7 +48,7 @@ Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_R
 
 Audit formula:
 - `expected_consumption = sum(order_item.quantity * mapping.quantity)` from `ORDER_CREATED` event items and `menu_item_tracker_mappings`.
-- `estimated_remaining = initial_quantity + manual_inflows - expected_consumption`.
+- `estimated_remaining = initial_quantity - expected_consumption`.
 
 All calculations are computed on demand. The system is observational, not authoritative.
 
@@ -91,4 +90,3 @@ All calculations are computed on demand. The system is observational, not author
 - Event and mapping records are append-only at the model level to protect auditability.
 - Mapping changes should be made by adding new mappings rather than updating existing ones.
 - Menu items are projections only; orders/payments are not modeled as tables.
-- Inventory movement entries are manual inflows used for audit estimation, not live stock authority.

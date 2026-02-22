@@ -1,6 +1,5 @@
 class IngredientAuditSession < ApplicationRecord
   belongs_to :ingredient_tracker
-  has_many :inventory_movements, foreign_key: :audit_session_id, dependent: :nullify
 
   scope :active, -> { where(active: true) }
 
@@ -14,7 +13,7 @@ class IngredientAuditSession < ApplicationRecord
   end
 
   def manual_inflows
-    inventory_movements.where(movement_type: "inflow").sum(:quantity)
+    BigDecimal("0")
   end
 
   def estimated_remaining

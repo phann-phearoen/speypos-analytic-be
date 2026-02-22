@@ -2,7 +2,7 @@ class Event < ApplicationRecord
   belongs_to :store
   belongs_to :event_batch
 
-  EVENT_TYPES = %w[ORDER_CREATED SHIFT_CLOSED INVENTORY_ADDED INVENTORY_REMOVED INVENTORY_ADJUSTED].freeze
+  EVENT_TYPES = %w[ORDER_CREATED SHIFT_CLOSED].freeze
 
   validates :event_type, presence: true, inclusion: { in: EVENT_TYPES }
   validates :payload, presence: true

@@ -5,7 +5,7 @@ system_scope:
     behavior:
       - No automatic anomaly/enforcement workflow in runtime UI/API flows
       - Owners open/close ingredient audit sessions manually as needed
-      - Consumption and remaining values are computed on demand from event history + mappings + manual inflows
+      - Consumption and remaining values are computed on demand from event history + mappings
   reporting_and_analytics:
     model: Read-focused reporting from ORDER_CREATED events
     behavior:
@@ -103,12 +103,13 @@ pages:
       - POST /stores/:store_id/event_batches/:event_batch_id/events
     notes:
       - Event records are append-only; ensure store alignment
-      - Event types include ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_REMOVED, INVENTORY_ADJUSTED
+      - Event types include ORDER_CREATED and SHIFT_CLOSED
 
   - id: ingredient_audit_sessions
     title: Ingredient audit sessions
     audience: [owner]
     endpoints:
+      - GET /stores/:store_id/ingredient_audit_sessions
       - POST /stores/:store_id/ingredient_audit_sessions
       - GET /stores/:store_id/ingredient_audit_sessions/:id
       - PATCH /stores/:store_id/ingredient_audit_sessions/:id
@@ -147,16 +148,6 @@ pages:
       - POST /stores/:store_id/menu_item_mappings
     notes:
       - Append-only; quantity must be positive; store alignment enforced
-
-  - id: inventory_movements
-    title: Manual inflow adjustments
-    audience: [owner]
-    endpoints:
-      - GET /stores/:store_id/inventory_movements
-      - GET /stores/:store_id/inventory_movements/:id
-      - POST /stores/:store_id/inventory_movements
-    notes:
-      - Manual inflow records can be linked to active audit sessions using audit_session_id
 
   - id: weekly_sales_reports
     title: Weekly sales reports

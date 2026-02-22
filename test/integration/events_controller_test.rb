@@ -49,7 +49,7 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     batch = event_batches(:two)
 
     assert_difference -> { Event.count }, 1 do
-      post "/stores/#{stores(:two).id}/event_batches/#{batch.id}/events", params: { event: { event_type: "INVENTORY_ADDED", payload: { quantity: 1, ingredient_tracker_id: ingredient_trackers(:two).id }, occurred_at: Time.current } }, headers: { "HTTP_COOKIE" => cookie }, as: :json
+      post "/stores/#{stores(:two).id}/event_batches/#{batch.id}/events", params: { event: { event_type: "ORDER_CREATED", payload: { total: 10 }, occurred_at: Time.current } }, headers: { "HTTP_COOKIE" => cookie }, as: :json
     end
 
     assert_response :created

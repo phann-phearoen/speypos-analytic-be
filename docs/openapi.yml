@@ -314,39 +314,6 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/EnvelopeMenuItemMapping' }
 
-  /stores/{store_id}/inventory_movements:
-    get:
-      summary: List inventory movements
-      parameters:
-        - $ref: '#/components/parameters/StoreId'
-      responses:
-        '200': { $ref: '#/components/responses/EnvelopeInventoryMovements' }
-    post:
-      summary: Create inventory movement
-      parameters:
-        - $ref: '#/components/parameters/StoreId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                inventory_movement:
-                  $ref: '#/components/schemas/InventoryMovementCreate'
-              required: [inventory_movement]
-      responses:
-        '201': { $ref: '#/components/responses/EnvelopeInventoryMovement' }
-
-  /stores/{store_id}/inventory_movements/{id}:
-    get:
-      summary: Show inventory movement
-      parameters:
-        - $ref: '#/components/parameters/StoreId'
-        - $ref: '#/components/parameters/Id'
-      responses:
-        '200': { $ref: '#/components/responses/EnvelopeInventoryMovement' }
-
   /stores/{store_id}/ingredient_audit_sessions:
     get:
       summary: List ingredient audit sessions for a store
@@ -830,33 +797,6 @@ components:
                         type: array
                         items: { $ref: '#/components/schemas/MenuItemTrackerMapping' }
 
-    EnvelopeInventoryMovement:
-      description: Inventory movement envelope
-      content:
-        application/json:
-          schema:
-            allOf:
-              - $ref: '#/components/schemas/Envelope'
-              - type: object
-                properties:
-                  data: { $ref: '#/components/schemas/InventoryMovement' }
-
-    EnvelopeInventoryMovements:
-      description: Inventory movements list envelope
-      content:
-        application/json:
-          schema:
-            allOf:
-              - $ref: '#/components/schemas/Envelope'
-              - type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      inventory_movements:
-                        type: array
-                        items: { $ref: '#/components/schemas/InventoryMovement' }
-
     EnvelopeIngredientAuditSession:
       description: Ingredient audit session envelope
       content:
@@ -1041,7 +981,9 @@ components:
     EventCreate:
       type: object
       properties:
-        event_type: { type: string }
+        event_type:
+          type: string
+          enum: [ORDER_CREATED, SHIFT_CLOSED]
         payload:
           type: object
           additionalProperties: true
@@ -1102,39 +1044,6 @@ components:
         ingredient_tracker_id: { type: integer }
         quantity: { type: number }
       required: [menu_item_projection_id, ingredient_tracker_id, quantity]
-
-    InventoryMovement:
-      type: object
-      properties:
-        id: { type: integer }
-        store_id: { type: integer }
-        ingredient_tracker_id: { type: integer }
-        audit_session_id:
-          anyOf:
-            - type: integer
-            - type: 'null'
-        movement_type:
-          type: string
-          enum: [inflow]
-        quantity: { type: number }
-        occurred_at: { type: string, format: date-time }
-        source: { type: string }
-
-    InventoryMovementCreate:
-      type: object
-      properties:
-        ingredient_tracker_id: { type: integer }
-        audit_session_id:
-          anyOf:
-            - type: integer
-            - type: 'null'
-        movement_type:
-          type: string
-          enum: [inflow]
-        quantity: { type: number }
-        occurred_at: { type: string, format: date-time }
-        source: { type: string }
-      required: [ingredient_tracker_id, movement_type, quantity]
 
     IngredientAuditSession:
       type: object
