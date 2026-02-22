@@ -12,6 +12,7 @@ class Event < ApplicationRecord
 
   before_update :prevent_mutation
   before_destroy :prevent_mutation
+  after_create_commit :enqueue_daily_summary_refresh, if: :order_created?
 
   private
 
@@ -59,5 +60,15 @@ class Event < ApplicationRecord
 
   def add_payload_error(key, message)
     errors.add(:payload, "#{key} #{message}")
+  end
+
+  def order_created?
+    event_type == "ORDER_CREATED"
+  end
+
+  def enqueue_daily_summary_refresh
+    RefreshDailySalesSummaryJob.perform_later(id)
+  rescue StandardError => e
+    Rails.logger.error("daily_summary_enqueue_error event_id=#{id} error=#{e.class}: #{e.message}")
   end
 end

@@ -10,7 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_22_100300) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_22_110300) do
+  create_table "daily_sales_summaries", force: :cascade do |t|
+    t.date "business_date", null: false
+    t.datetime "created_at", null: false
+    t.integer "store_id", null: false
+    t.integer "total_items_sold", default: 0, null: false
+    t.integer "total_orders_count", default: 0, null: false
+    t.decimal "total_sales_amount", precision: 12, scale: 2, default: "0.0", null: false
+    t.datetime "updated_at", null: false
+    t.index ["store_id", "business_date"], name: "index_daily_sales_summaries_on_store_id_and_business_date", unique: true
+    t.index ["store_id"], name: "index_daily_sales_summaries_on_store_id"
+  end
+
   create_table "event_batches", force: :cascade do |t|
     t.date "business_date", null: false
     t.datetime "created_at", null: false
@@ -55,7 +67,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_22_100300) do
     t.integer "store_id", null: false
     t.datetime "updated_at", null: false
     t.index ["store_id", "name"], name: "index_ingredient_trackers_on_store_id_and_name", unique: true
-    t.index ["store_id", "name"], name: "index_trackers_on_store_and_name", unique: true
     t.index ["store_id"], name: "index_ingredient_trackers_on_store_id"
   end
 
@@ -87,7 +98,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_22_100300) do
     t.datetime "updated_at", null: false
     t.index ["created_from_batch_id"], name: "index_menu_item_projections_on_created_from_batch_id"
     t.index ["store_id", "external_menu_item_id"], name: "index_menu_item_projections_on_store_and_external_id", unique: true
-    t.index ["store_id", "external_menu_item_id"], name: "index_projections_on_store_and_external_id", unique: true
     t.index ["store_id"], name: "index_menu_item_projections_on_store_id"
   end
 
@@ -155,6 +165,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_22_100300) do
     t.index "LOWER(email)", name: "index_users_on_lower_email", unique: true
   end
 
+  create_table "weekly_menu_item_sales", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "menu_item_projection_id", null: false
+    t.integer "quantity_sold", default: 0, null: false
+    t.decimal "total_sales_amount", precision: 12, scale: 2, default: "0.0", null: false
+    t.datetime "updated_at", null: false
+    t.integer "weekly_sales_report_id", null: false
+    t.index ["menu_item_projection_id"], name: "index_weekly_menu_item_sales_on_menu_item_projection_id"
+    t.index ["weekly_sales_report_id", "menu_item_projection_id"], name: "index_weekly_item_sales_on_report_and_projection", unique: true
+    t.index ["weekly_sales_report_id"], name: "index_weekly_menu_item_sales_on_weekly_sales_report_id"
+  end
+
+  create_table "weekly_sales_reports", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "generated_at", null: false
+    t.integer "store_id", null: false
+    t.integer "total_items_sold", default: 0, null: false
+    t.integer "total_orders_count", default: 0, null: false
+    t.decimal "total_sales_amount", precision: 12, scale: 2, default: "0.0", null: false
+    t.datetime "updated_at", null: false
+    t.date "week_end_date", null: false
+    t.date "week_start_date", null: false
+    t.index ["store_id", "week_start_date"], name: "index_weekly_sales_reports_on_store_id_and_week_start_date", unique: true
+    t.index ["store_id"], name: "index_weekly_sales_reports_on_store_id"
+  end
+
+  add_foreign_key "daily_sales_summaries", "stores"
   add_foreign_key "event_batches", "stores"
   add_foreign_key "events", "event_batches"
   add_foreign_key "events", "stores"
@@ -172,4 +209,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_22_100300) do
   add_foreign_key "store_users", "stores"
   add_foreign_key "store_users", "users"
   add_foreign_key "stores", "users", column: "owner_user_id"
+  add_foreign_key "weekly_menu_item_sales", "menu_item_projections"
+  add_foreign_key "weekly_menu_item_sales", "weekly_sales_reports"
+  add_foreign_key "weekly_sales_reports", "stores"
 end

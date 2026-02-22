@@ -1,21 +1,18 @@
 openapi: 3.1.0
 info:
   title: SpeyPOS Cloud API
-  version: 0.1.0
-  description: Frontend-facing contracts with unified envelopes, pagination, role hints, and browser-friendly auth (bearer token or auth_token cookie).
-  license:
-    name: MIT
-    identifier: MIT
+  version: 0.2.0
+  description: Current API contracts for auth, ingest/configuration, ingredient audit, weekly reports, and sales dashboard.
 servers:
   - url: https://api.speypos.com
 security:
   - bearerAuth: []
   - cookieAuth: []
+
 paths:
   /auth/register:
     post:
       summary: Register user
-      operationId: registerUser
       security: []
       requestBody:
         required: true
@@ -31,28 +28,14 @@ paths:
                     password: { type: string }
                     password_confirmation: { type: string }
                   required: [email, password, password_confirmation]
+              required: [user]
       responses:
-        '201':
-          description: User created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnvelopeUser'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-  /auth/logout:
-    delete:
-      summary: Logout current session
-      operationId: logoutSession
-      responses:
-        '204':
-          description: Logged out
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '201': { $ref: '#/components/responses/EnvelopeUser' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /auth/login:
     post:
-      summary: Login with email and password
-      operationId: loginUser
+      summary: Login
       security: []
       requestBody:
         required: true
@@ -65,98 +48,57 @@ paths:
                 password: { type: string }
               required: [email, password]
       responses:
-        '200':
-          description: Logged in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnvelopeUser'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '200': { $ref: '#/components/responses/EnvelopeUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /auth/me:
     get:
-      summary: Current user info and memberships
-      operationId: getCurrentUser
+      summary: Current user
+      responses:
+        '200': { $ref: '#/components/responses/EnvelopeUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/logout:
+    delete:
+      summary: Logout
+      responses:
+        '204': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /pos/handshake:
+    post:
+      summary: POS handshake by API key
+      security: []
       responses:
         '200':
-          description: Current user
+          description: Store + client metadata
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EnvelopeUser'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                $ref: '#/components/schemas/Envelope'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /stores:
     post:
-      summary: Create store (auth required)
-      operationId: createStore
+      summary: Create store
       responses:
-        '201':
-          description: Store created
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/Store'
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              required_role: { type: string, example: "user" }
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-                                example: ["create", "show"]
-        '422':
-          $ref: '#/components/responses/ValidationError'
+        '201': { $ref: '#/components/responses/EnvelopeStore' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /stores/{id}:
     get:
       summary: Show store
-      operationId: getStore
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/Id'
       responses:
-        '200':
-          description: Store
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/Store'
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              required_role: { type: string, example: "member" }
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-                                example: ["show"]
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
+        '200': { $ref: '#/components/responses/EnvelopeStore' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     patch:
-      summary: Update store (owner)
-      operationId: updateStore
+      summary: Update store
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -168,85 +110,23 @@ paths:
                   $ref: '#/components/schemas/StoreUpdate'
               required: [store]
       responses:
-        '200':
-          description: Store updated
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/Store'
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              required_role: { type: string, example: "owner" }
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-                                example: ["show", "update"]
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
+        '200': { $ref: '#/components/responses/EnvelopeStore' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /stores/{store_id}/event_batches:
     get:
-      summary: List event batches (store client or member)
-      operationId: listEventBatches
+      summary: List event batches
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: query
-          name: page
-          schema: { type: integer }
-        - in: query
-          name: per_page
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
       responses:
-        '200':
-          description: Paginated batches
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          event_batches:
-                            type: array
-                            items:
-                              $ref: '#/components/schemas/EventBatch'
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              pagination:
-                                $ref: '#/components/schemas/PaginationMeta'
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
+        '200': { $ref: '#/components/responses/EnvelopeEventBatches' }
     post:
       summary: Create event batch
-      operationId: createEventBatch
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       requestBody:
         required: true
         content:
@@ -258,111 +138,34 @@ paths:
                   $ref: '#/components/schemas/EventBatchCreate'
               required: [event_batch]
       responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/EventBatch'
-                      meta:
-                        $ref: '#/components/schemas/Meta'
-        '401': { $ref: '#/components/responses/Unauthorized' }
+        '201': { $ref: '#/components/responses/EnvelopeEventBatch' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /stores/{store_id}/event_batches/{id}:
     get:
       summary: Show event batch with events
-      operationId: getEventBatch
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
       responses:
-        '200':
-          description: Event batch
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/EventBatchWithEvents'
-                      meta:
-                        $ref: '#/components/schemas/Meta'
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '200': { $ref: '#/components/responses/EnvelopeEventBatchWithEvents' }
         '404': { $ref: '#/components/responses/NotFound' }
+
   /stores/{store_id}/event_batches/{event_batch_id}/events:
     get:
-      summary: List events in batch
-      operationId: listEvents
+      summary: List events
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: event_batch_id
-          required: true
-          schema: { type: integer }
-        - in: query
-          name: page
-          schema: { type: integer }
-        - in: query
-          name: per_page
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/EventBatchId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
       responses:
-        '200':
-          description: Paginated events
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          events:
-                            type: array
-                            items: { $ref: '#/components/schemas/Event' }
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              pagination:
-                                $ref: '#/components/schemas/PaginationMeta'
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '200': { $ref: '#/components/responses/EnvelopeEvents' }
     post:
-      summary: Append event to batch
-      operationId: createEvent
+      summary: Create event
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: event_batch_id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/EventBatchId'
       requestBody:
         required: true
         content:
@@ -374,401 +177,20 @@ paths:
                   $ref: '#/components/schemas/EventCreate'
               required: [event]
       responses:
-        '201':
-          description: Created event
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/Event'
-                      meta:
-                        $ref: '#/components/schemas/Meta'
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '201': { $ref: '#/components/responses/EnvelopeEvent' }
         '422': { $ref: '#/components/responses/ValidationError' }
-  /stores/{store_id}/anomaly_flags:
-    get:
-      summary: Owner-only anomaly flag list
-      operationId: listAnomalyFlags
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: query
-          name: acknowledged
-          schema: { type: boolean }
-        - in: query
-          name: anomaly_rule_id
-          schema: { type: integer }
-        - in: query
-          name: event_batch_id
-          schema: { type: integer }
-        - in: query
-          name: ingredient_tracker_id
-          schema: { type: integer }
-        - in: query
-          name: page
-          schema: { type: integer }
-        - in: query
-          name: per_page
-          schema: { type: integer }
-      responses:
-        '200':
-          description: Paginated flags
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          anomaly_flags:
-                            type: array
-                            items:
-                              $ref: '#/components/schemas/AnomalyFlag'
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              pagination:
-                                $ref: '#/components/schemas/PaginationMeta'
-                              required_role:
-                                type: string
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-        '403':
-          $ref: '#/components/responses/Forbidden'
-  /stores/{store_id}/anomaly_flags/{id}:
-    patch:
-      summary: Acknowledge a flag
-      operationId: acknowledgeAnomalyFlag
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200':
-          description: Acknowledged
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnvelopeAnomalyFlag'
-        '403': { $ref: '#/components/responses/Forbidden' }
-  /stores/{store_id}/anomaly_flags/acknowledge:
-    post:
-      summary: Bulk acknowledge flags
-      operationId: bulkAcknowledgeAnomalyFlags
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                ids:
-                  type: array
-                  items: { type: integer }
-              required: [ids]
-      responses:
-        '200':
-          description: Acknowledged ids
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          acknowledged_ids:
-                            type: array
-                            items: { type: integer }
-                      meta:
-                        $ref: '#/components/schemas/Meta'
-        '400':
-          description: Invalid ids provided
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorEnvelope'
-              examples:
-                invalid_ids:
-                  value:
-                    errors:
-                      - code: invalid_ids
-                        message: Provide anomaly flag ids
-                    meta:
-                      request_id: req-abc123
-        '403':
-          $ref: '#/components/responses/Forbidden'
 
-  /stores/{store_id}/notification_setting:
-    get:
-      summary: Show notification setting (owner)
-      operationId: getNotificationSetting
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200':
-          description: Notification setting
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/NotificationSetting'
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              required_role: { type: string, example: "owner" }
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-                                example: ["show", "update"]
-        '403': { $ref: '#/components/responses/Forbidden' }
-    patch:
-      summary: Update notification setting (owner)
-      operationId: updateNotificationSetting
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                notification_setting:
-                  $ref: '#/components/schemas/NotificationSettingUpdate'
-              required: [notification_setting]
-      responses:
-        '200':
-          description: Notification setting updated
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/NotificationSetting'
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              required_role: { type: string, example: "owner" }
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-                                example: ["show", "update"]
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
-  /stores/{store_id}/anomaly_rules:
-    get:
-      summary: List anomaly rules (owner)
-      operationId: listAnomalyRules
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200':
-          description: Rules
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          anomaly_rules:
-                            type: array
-                            items:
-                              $ref: '#/components/schemas/AnomalyRule'
-                      meta:
-                        $ref: '#/components/schemas/Meta'
-        '403': { $ref: '#/components/responses/Forbidden' }
-    post:
-      summary: Create anomaly rule (owner)
-      operationId: createAnomalyRule
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                anomaly_rule:
-                  $ref: '#/components/schemas/AnomalyRuleCreate'
-              required: [anomaly_rule]
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnvelopeAnomalyRule'
-        '403': { $ref: '#/components/responses/Forbidden' }
-
-                AnomalyFlag:
-                  type: object
-                  properties:
-                    id: { type: integer }
-                    store_id: { type: integer }
-                    anomaly_rule_id: { type: integer }
-                    event_batch_id: { type: integer, nullable: true }
-                    ingredient_tracker_id: { type: integer, nullable: true }
-                    message: { type: string }
-                    triggered_at: { type: string, format: date-time }
-                    acknowledged: { type: boolean }
-                    acknowledged_at: { type: string, format: date-time, nullable: true }
-                  required: [id, store_id, anomaly_rule_id, message, triggered_at, acknowledged]
-        '422': { $ref: '#/components/responses/ValidationError' }
-  /stores/{store_id}/anomaly_rules/{id}:
-    get:
-      summary: Show anomaly rule (owner)
-      operationId: getAnomalyRule
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200': { $ref: '#/components/responses/AnomalyRuleShow' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-    patch:
-      summary: Update anomaly rule (owner)
-      operationId: updateAnomalyRule
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                anomaly_rule:
-                  $ref: '#/components/schemas/AnomalyRuleCreate'
-              required: [anomaly_rule]
-      responses:
-        '200': { $ref: '#/components/responses/AnomalyRuleShow' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
-    delete:
-      summary: Delete anomaly rule (owner)
-      operationId: deleteAnomalyRule
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '204':
-          description: Deleted
-        '403':
-          $ref: '#/components/responses/Forbidden'
   /stores/{store_id}/ingredient_trackers:
     get:
-      summary: List ingredient trackers (owner)
-      operationId: listIngredientTrackers
+      summary: List ingredient trackers
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: query
-          name: page
-          schema: { type: integer }
-        - in: query
-          name: per_page
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       responses:
-        '200':
-          description: Trackers
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          ingredient_trackers:
-                            type: array
-                            items: { $ref: '#/components/schemas/IngredientTracker' }
-                      meta:
-                        $ref: '#/components/schemas/Meta'
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '200': { $ref: '#/components/responses/EnvelopeIngredientTrackers' }
     post:
-      summary: Create ingredient tracker (owner)
-      operationId: createIngredientTracker
+      summary: Create ingredient tracker
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       requestBody:
         required: true
         content:
@@ -780,72 +202,28 @@ paths:
                   $ref: '#/components/schemas/IngredientTrackerCreate'
               required: [ingredient_tracker]
       responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnvelopeIngredientTracker'
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
+        '201': { $ref: '#/components/responses/EnvelopeIngredientTracker' }
+
   /stores/{store_id}/ingredient_trackers/{id}:
     get:
-      summary: Show ingredient tracker (owner)
-      operationId: getIngredientTracker
+      summary: Show ingredient tracker
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
       responses:
-        '200': { $ref: '#/components/responses/IngredientTrackerShow' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '200': { $ref: '#/components/responses/EnvelopeIngredientTracker' }
+
   /stores/{store_id}/menu_item_projections:
     get:
-      summary: List menu item projections (owner)
-      operationId: listMenuItemProjections
+      summary: List menu projections
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: query
-          name: page
-          schema: { type: integer }
-        - in: query
-          name: per_page
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       responses:
-        '200':
-          description: Projections
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          menu_item_projections:
-                            type: array
-                            items: { $ref: '#/components/schemas/MenuItemProjection' }
-                      meta:
-                        $ref: '#/components/schemas/Meta'
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '200': { $ref: '#/components/responses/EnvelopeMenuItemProjections' }
     post:
-      summary: Create menu item projection (owner)
-      operationId: createMenuItemProjection
+      summary: Create menu projection
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       requestBody:
         required: true
         content:
@@ -857,72 +235,63 @@ paths:
                   $ref: '#/components/schemas/MenuItemProjectionCreate'
               required: [menu_item_projection]
       responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnvelopeMenuItemProjection'
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
+        '201': { $ref: '#/components/responses/EnvelopeMenuItemProjection' }
+
   /stores/{store_id}/menu_item_projections/{id}:
     get:
-      summary: Show menu item projection (owner)
-      operationId: getMenuItemProjection
+      summary: Show menu projection
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
       responses:
-        '200': { $ref: '#/components/responses/MenuItemProjectionShow' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-  /stores/{store_id}/menu_item_mappings:
+        '200': { $ref: '#/components/responses/EnvelopeMenuItemProjection' }
+
+  /stores/{store_id}/menu_item_projections/suggestions:
     get:
-      summary: List menu item tracker mappings (owner)
-      operationId: listMenuItemMappings
+      summary: List suggested projections
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: query
-          name: page
-          schema: { type: integer }
-        - in: query
-          name: per_page
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       responses:
         '200':
-          description: Mappings
+          description: Suggestions
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          menu_item_tracker_mappings:
-                            type: array
-                            items: { $ref: '#/components/schemas/MenuItemTrackerMapping' }
-                      meta:
-                        $ref: '#/components/schemas/Meta'
-        '403': { $ref: '#/components/responses/Forbidden' }
+                $ref: '#/components/schemas/Envelope'
+
+  /stores/{store_id}/menu_item_projections/accept_suggestions:
     post:
-      summary: Create menu item tracker mapping (owner)
-      operationId: createMenuItemMapping
+      summary: Accept projection suggestions
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dry_run: { type: boolean }
+                overwrite_display_name: { type: boolean }
+      responses:
+        '200':
+          description: Accepted suggestions result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+
+  /stores/{store_id}/menu_item_mappings:
+    get:
+      summary: List menu item mappings
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+      responses:
+        '200': { $ref: '#/components/responses/EnvelopeMenuItemMappings' }
+    post:
+      summary: Create menu item mapping
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
       requestBody:
         required: true
         content:
@@ -934,198 +303,28 @@ paths:
                   $ref: '#/components/schemas/MenuItemTrackerMappingCreate'
               required: [menu_item_tracker_mapping]
       responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnvelopeMenuItemTrackerMapping'
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
+        '201': { $ref: '#/components/responses/EnvelopeMenuItemMapping' }
+
   /stores/{store_id}/menu_item_mappings/{id}:
     get:
-      summary: Show menu item tracker mapping (owner)
-      operationId: getMenuItemMapping
+      summary: Show menu item mapping
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
       responses:
-        '200': { $ref: '#/components/responses/MenuItemTrackerMappingShow' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-  /stores/{store_id}/inventory_yield_configs:
-    get:
-      summary: List inventory yield configs (owner)
-      operationId: listInventoryYieldConfigs
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: query
-          name: page
-          schema: { type: integer }
-        - in: query
-          name: per_page
-          schema: { type: integer }
-      responses:
-        '200':
-          description: Inventory yield configs
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          inventory_yield_configs:
-                            type: array
-                            items: { $ref: '#/components/schemas/InventoryYieldConfig' }
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              pagination: { $ref: '#/components/schemas/PaginationMeta' }
-                              required_role: { type: string, example: "owner" }
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-                                example: ["list", "show", "create", "update"]
-        '403': { $ref: '#/components/responses/Forbidden' }
-    post:
-      summary: Create inventory yield config (owner)
-      operationId: createInventoryYieldConfig
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                inventory_yield_config:
-                  $ref: '#/components/schemas/InventoryYieldConfigCreate'
-              required: [inventory_yield_config]
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnvelopeInventoryYieldConfig'
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
-  /stores/{store_id}/inventory_yield_configs/{id}:
-    get:
-      summary: Show inventory yield config (owner)
-      operationId: getInventoryYieldConfig
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200': { $ref: '#/components/responses/InventoryYieldConfigShow' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-    patch:
-      summary: Update inventory yield config (owner)
-      operationId: updateInventoryYieldConfig
-      parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                inventory_yield_config:
-                  $ref: '#/components/schemas/InventoryYieldConfigCreate'
-              required: [inventory_yield_config]
-      responses:
-        '200': { $ref: '#/components/responses/InventoryYieldConfigShow' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
+        '200': { $ref: '#/components/responses/EnvelopeMenuItemMapping' }
 
   /stores/{store_id}/inventory_movements:
     get:
-      summary: List inventory movements (owner)
-      operationId: listInventoryMovements
+      summary: List inventory movements
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: query
-          name: ingredient_tracker_id
-          schema: { type: integer }
-        - in: query
-          name: page
-          schema: { type: integer }
-        - in: query
-          name: per_page
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       responses:
-        '200':
-          description: Inventory movements
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          inventory_movements:
-                            type: array
-                            items: { $ref: '#/components/schemas/InventoryMovement' }
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              pagination: { $ref: '#/components/schemas/PaginationMeta' }
-                              required_role: { type: string, example: "owner" }
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-                                example: ["list", "create", "show"]
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '200': { $ref: '#/components/responses/EnvelopeInventoryMovements' }
     post:
-      summary: Create inventory movement (owner)
-      operationId: createInventoryMovement
+      summary: Create inventory movement
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       requestBody:
         required: true
         content:
@@ -1137,75 +336,103 @@ paths:
                   $ref: '#/components/schemas/InventoryMovementCreate'
               required: [inventory_movement]
       responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnvelopeInventoryMovement'
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
+        '201': { $ref: '#/components/responses/EnvelopeInventoryMovement' }
 
   /stores/{store_id}/inventory_movements/{id}:
     get:
-      summary: Show inventory movement (owner)
-      operationId: getInventoryMovement
+      summary: Show inventory movement
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
       responses:
-        '200': { $ref: '#/components/responses/InventoryMovementShow' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '200': { $ref: '#/components/responses/EnvelopeInventoryMovement' }
+
+  /stores/{store_id}/ingredient_audit_sessions:
+    post:
+      summary: Start ingredient audit session
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ingredient_audit_session:
+                  $ref: '#/components/schemas/IngredientAuditSessionCreate'
+              required: [ingredient_audit_session]
+      responses:
+        '201': { $ref: '#/components/responses/EnvelopeIngredientAuditSession' }
+
+  /stores/{store_id}/ingredient_audit_sessions/{id}:
+    get:
+      summary: Show ingredient audit session dashboard
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': { $ref: '#/components/responses/EnvelopeIngredientAuditSession' }
+    patch:
+      summary: End or update ingredient audit session
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ingredient_audit_session:
+                  $ref: '#/components/schemas/IngredientAuditSessionUpdate'
+              required: [ingredient_audit_session]
+      responses:
+        '200': { $ref: '#/components/responses/EnvelopeIngredientAuditSession' }
+    delete:
+      summary: Delete ingredient audit session
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': { description: Deleted }
+
+  /stores/{store_id}/notification_setting:
+    get:
+      summary: Show notification setting
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+      responses:
+        '200': { $ref: '#/components/responses/EnvelopeNotificationSetting' }
+    patch:
+      summary: Update notification setting
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notification_setting:
+                  $ref: '#/components/schemas/NotificationSettingUpdate'
+              required: [notification_setting]
+      responses:
+        '200': { $ref: '#/components/responses/EnvelopeNotificationSetting' }
 
   /stores/{store_id}/clients:
     get:
-      summary: List store clients (owner)
-      operationId: listStoreClients
+      summary: List store clients
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: query
-          name: page
-          schema: { type: integer }
-        - in: query
-          name: per_page
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       responses:
-        '200':
-          description: Clients
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          store_clients:
-                            type: array
-                            items: { $ref: '#/components/schemas/StoreClient' }
-                      meta:
-                        $ref: '#/components/schemas/Meta'
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '200': { $ref: '#/components/responses/EnvelopeStoreClients' }
     post:
-      summary: Create store client (owner)
-      operationId: createStoreClient
+      summary: Create store client
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       requestBody:
         required: true
         content:
@@ -1217,119 +444,44 @@ paths:
                   $ref: '#/components/schemas/StoreClientCreate'
               required: [store_client]
       responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnvelopeStoreClient'
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
+        '201': { $ref: '#/components/responses/EnvelopeStoreClient' }
 
   /stores/{store_id}/clients/{id}:
     get:
-      summary: Show store client (owner)
-      operationId: getStoreClient
+      summary: Show store client
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
       responses:
-        '200': { $ref: '#/components/responses/StoreClientShow' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '200': { $ref: '#/components/responses/EnvelopeStoreClient' }
     delete:
-      summary: Revoke store client (owner)
-      operationId: revokeStoreClient
+      summary: Revoke store client
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
       responses:
-        '200':
-          description: Client revoked
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnvelopeStoreClient'
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '200': { $ref: '#/components/responses/EnvelopeStoreClient' }
+
   /stores/{store_id}/clients/{id}/rotate:
     post:
-      summary: Rotate API key (owner)
-      operationId: rotateStoreClient
+      summary: Rotate store client API key
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
       responses:
-        '200': { $ref: '#/components/responses/StoreClientShow' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '200': { $ref: '#/components/responses/EnvelopeStoreClient' }
 
   /stores/{store_id}/users:
     get:
-      summary: List store users (owner)
-      operationId: listStoreUsers
+      summary: List store users
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
-        - in: query
-          name: page
-          schema: { type: integer }
-        - in: query
-          name: per_page
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       responses:
-        '200':
-          description: Store memberships
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          store_users:
-                            type: array
-                            items: { $ref: '#/components/schemas/StoreUser' }
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              pagination: { $ref: '#/components/schemas/PaginationMeta' }
-                              required_role: { type: string, example: "owner" }
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-                                example: ["list", "create"]
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '200': { $ref: '#/components/responses/EnvelopeStoreUsers' }
     post:
-      summary: Add store user (owner)
-      operationId: addStoreUser
+      summary: Add store user
       parameters:
-        - in: path
-          name: store_id
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/StoreId'
       requestBody:
         required: true
         content:
@@ -1341,8 +493,18 @@ paths:
                   $ref: '#/components/schemas/StoreUserCreate'
               required: [store_user]
       responses:
-        '201':
-          description: Created
+        '201': { $ref: '#/components/responses/EnvelopeStoreUser' }
+
+  /api/v1/stores/{store_id}/reports/weekly_sales_reports:
+    get:
+      summary: List weekly sales reports
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Weekly reports list
           content:
             application/json:
               schema:
@@ -1351,19 +513,62 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/StoreUser'
-                      meta:
-                        allOf:
-                          - $ref: '#/components/schemas/Meta'
-                          - type: object
-                            properties:
-                              required_role: { type: string, example: "owner" }
-                              allowed_actions:
-                                type: array
-                                items: { type: string }
-                                example: ["create"]
-        '403': { $ref: '#/components/responses/Forbidden' }
+                        type: object
+                        properties:
+                          weekly_sales_reports:
+                            type: array
+                            items: { $ref: '#/components/schemas/WeeklySalesReport' }
+
+  /api/v1/stores/{store_id}/reports/weekly_sales_reports/{id}:
+    get:
+      summary: Show weekly sales report
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Weekly sales report details
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/WeeklySalesReportDetails'
+
+  /api/v1/stores/{store_id}/dashboard/sales:
+    get:
+      summary: Sales dashboard analytics
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+        - in: query
+          name: start_date
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: end_date
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: top_n
+          required: false
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Sales dashboard analytics
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SalesDashboard'
         '422': { $ref: '#/components/responses/ValidationError' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1374,79 +579,328 @@ components:
       type: apiKey
       in: cookie
       name: auth_token
+
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: integer }
+    StoreId:
+      in: path
+      name: store_id
+      required: true
+      schema: { type: integer }
+    EventBatchId:
+      in: path
+      name: event_batch_id
+      required: true
+      schema: { type: integer }
+    Page:
+      in: query
+      name: page
+      schema: { type: integer, minimum: 1 }
+    PerPage:
+      in: query
+      name: per_page
+      schema: { type: integer, minimum: 1, maximum: 200 }
+
   responses:
     Unauthorized:
       description: Unauthorized
       content:
         application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorEnvelope'
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
     Forbidden:
       description: Forbidden
       content:
         application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorEnvelope'
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
     ValidationError:
       description: Validation failed
       content:
         application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorEnvelope'
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
     NotFound:
       description: Not found
       content:
         application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorEnvelope'
-    AnomalyRuleShow:
-      description: Anomaly rule
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+    EnvelopeUser:
+      description: User envelope
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/EnvelopeAnomalyRule'
-    IngredientTrackerShow:
-      description: Ingredient tracker
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user: { $ref: '#/components/schemas/User' }
+
+    EnvelopeStore:
+      description: Store envelope
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/EnvelopeIngredientTracker'
-    MenuItemProjectionShow:
-      description: Menu item projection
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Store' }
+
+    EnvelopeEventBatch:
+      description: Event batch envelope
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/EnvelopeMenuItemProjection'
-    MenuItemTrackerMappingShow:
-      description: Menu item tracker mapping
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/EventBatch' }
+
+    EnvelopeEventBatches:
+      description: Event batches list envelope
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/EnvelopeMenuItemTrackerMapping'
-    InventoryYieldConfigShow:
-      description: Inventory yield config
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      event_batches:
+                        type: array
+                        items: { $ref: '#/components/schemas/EventBatch' }
+
+    EnvelopeEvent:
+      description: Event envelope
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/EnvelopeInventoryYieldConfig'
-    InventoryMovementShow:
-      description: Inventory movement
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Event' }
+
+    EnvelopeEvents:
+      description: Events list envelope
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/EnvelopeInventoryMovement'
-    StoreClientShow:
-      description: Store client
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      events:
+                        type: array
+                        items: { $ref: '#/components/schemas/Event' }
+
+    EnvelopeEventBatchWithEvents:
+      description: Event batch with events envelope
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/EnvelopeStoreClient'
-    AnomalyFlagShow:
-      description: Anomaly flag
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/EventBatchWithEvents' }
+
+    EnvelopeIngredientTracker:
+      description: Ingredient tracker envelope
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/EnvelopeAnomalyFlag'
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/IngredientTracker' }
+
+    EnvelopeIngredientTrackers:
+      description: Ingredient trackers list envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      ingredient_trackers:
+                        type: array
+                        items: { $ref: '#/components/schemas/IngredientTracker' }
+
+    EnvelopeMenuItemProjection:
+      description: Menu item projection envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MenuItemProjection' }
+
+    EnvelopeMenuItemProjections:
+      description: Menu item projections list envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      menu_item_projections:
+                        type: array
+                        items: { $ref: '#/components/schemas/MenuItemProjection' }
+
+    EnvelopeMenuItemMapping:
+      description: Menu item mapping envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MenuItemTrackerMapping' }
+
+    EnvelopeMenuItemMappings:
+      description: Menu item mappings list envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      menu_item_tracker_mappings:
+                        type: array
+                        items: { $ref: '#/components/schemas/MenuItemTrackerMapping' }
+
+    EnvelopeInventoryMovement:
+      description: Inventory movement envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InventoryMovement' }
+
+    EnvelopeInventoryMovements:
+      description: Inventory movements list envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      inventory_movements:
+                        type: array
+                        items: { $ref: '#/components/schemas/InventoryMovement' }
+
+    EnvelopeIngredientAuditSession:
+      description: Ingredient audit session envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/IngredientAuditSession' }
+
+    EnvelopeNotificationSetting:
+      description: Notification setting envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/NotificationSetting' }
+
+    EnvelopeStoreClient:
+      description: Store client envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StoreClient' }
+
+    EnvelopeStoreClients:
+      description: Store clients list envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      store_clients:
+                        type: array
+                        items: { $ref: '#/components/schemas/StoreClient' }
+
+    EnvelopeStoreUser:
+      description: Store user envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StoreUser' }
+
+    EnvelopeStoreUsers:
+      description: Store users list envelope
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      store_users:
+                        type: array
+                        items: { $ref: '#/components/schemas/StoreUser' }
+
   schemas:
     Envelope:
       type: object
@@ -1455,123 +909,38 @@ components:
           description: Primary payload
         meta:
           $ref: '#/components/schemas/Meta'
-    EnvelopeUser:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                user:
-                  $ref: '#/components/schemas/User'
-    EnvelopeStore:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/Store'
-    EnvelopeAnomalyFlag:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/AnomalyFlag'
-    EnvelopeAnomalyRule:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/AnomalyRule'
-    EnvelopeIngredientTracker:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/IngredientTracker'
-    EnvelopeMenuItemProjection:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/MenuItemProjection'
-    EnvelopeMenuItemTrackerMapping:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/MenuItemTrackerMapping'
-    EnvelopeNotificationSetting:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/NotificationSetting'
-    EnvelopeInventoryYieldConfig:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/InventoryYieldConfig'
-    EnvelopeStoreClient:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/StoreClient'
-    EnvelopeStoreUser:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/StoreUser'
+
     ErrorEnvelope:
       type: object
       properties:
         errors:
           type: array
-          items:
-            $ref: '#/components/schemas/Error'
-        meta:
-          $ref: '#/components/schemas/Meta'
+          items: { $ref: '#/components/schemas/Error' }
+        meta: { $ref: '#/components/schemas/Meta' }
+
     Meta:
       type: object
       properties:
         request_id: { type: string }
-        pagination:
-          $ref: '#/components/schemas/PaginationMeta'
+        pagination: { $ref: '#/components/schemas/PaginationMeta' }
         required_role: { type: string }
         allowed_actions:
           type: array
           items: { type: string }
+
     PaginationMeta:
       type: object
       properties:
-        page:
-          type: integer
-          description: Page number (default 1)
-        per_page:
-          type: integer
-          description: Items per page (default 50, max 200)
+        page: { type: integer }
+        per_page: { type: integer }
         count: { type: integer }
         total: { type: integer }
         total_pages: { type: integer }
         next_page:
           type: [integer, 'null']
-          description: Next page number when available (omitted if none)
         prev_page:
           type: [integer, 'null']
-          description: Previous page number when available (omitted if none)
+
     Error:
       type: object
       properties:
@@ -1582,6 +951,7 @@ components:
             - type: array
               items: { type: string }
             - type: string
+
     User:
       type: object
       properties:
@@ -1594,6 +964,7 @@ components:
             properties:
               store_id: { type: integer }
               role: { type: string }
+
     Store:
       type: object
       properties:
@@ -1601,34 +972,59 @@ components:
         name: { type: string }
         timezone: { type: string }
         owner_user_id: { type: integer }
+
     StoreUpdate:
       type: object
       properties:
         name: { type: string }
         timezone: { type: string }
-    AnomalyRule:
+
+    EventBatch:
       type: object
       properties:
         id: { type: integer }
         store_id: { type: integer }
-        name: { type: string }
-        rule_type: { type: string }
-        enabled: { type: boolean }
-        threshold_numeric:
-          type: [number, 'null']
-        threshold_percent:
-          type: [number, 'null']
-    AnomalyRuleCreate:
+        business_date: { type: string, format: date }
+        source: { type: string }
+
+    EventBatchCreate:
       type: object
       properties:
-        name: { type: string }
-        rule_type: { type: string }
-        enabled: { type: boolean }
-        threshold_numeric:
-          type: [number, 'null']
-        threshold_percent:
-          type: [number, 'null']
-      required: [name, rule_type]
+        business_date: { type: string, format: date }
+        source: { type: string }
+      required: [business_date]
+
+    Event:
+      type: object
+      properties:
+        id: { type: integer }
+        store_id: { type: integer }
+        event_batch_id: { type: integer }
+        event_type: { type: string }
+        payload:
+          type: object
+          additionalProperties: true
+        occurred_at: { type: string, format: date-time }
+
+    EventCreate:
+      type: object
+      properties:
+        event_type: { type: string }
+        payload:
+          type: object
+          additionalProperties: true
+        occurred_at: { type: string, format: date-time }
+      required: [event_type, payload, occurred_at]
+
+    EventBatchWithEvents:
+      allOf:
+        - $ref: '#/components/schemas/EventBatch'
+        - type: object
+          properties:
+            events:
+              type: array
+              items: { $ref: '#/components/schemas/Event' }
+
     IngredientTracker:
       type: object
       properties:
@@ -1636,12 +1032,14 @@ components:
         store_id: { type: integer }
         name: { type: string }
         base_unit: { type: string }
+
     IngredientTrackerCreate:
       type: object
       properties:
         name: { type: string }
         base_unit: { type: string }
       required: [name, base_unit]
+
     MenuItemProjection:
       type: object
       properties:
@@ -1649,12 +1047,14 @@ components:
         store_id: { type: integer }
         external_menu_item_id: { type: string }
         display_name: { type: string }
+
     MenuItemProjectionCreate:
       type: object
       properties:
         external_menu_item_id: { type: string }
         display_name: { type: string }
       required: [external_menu_item_id, display_name]
+
     MenuItemTrackerMapping:
       type: object
       properties:
@@ -1662,6 +1062,7 @@ components:
         menu_item_projection_id: { type: integer }
         ingredient_tracker_id: { type: integer }
         quantity: { type: number }
+
     MenuItemTrackerMappingCreate:
       type: object
       properties:
@@ -1669,18 +1070,6 @@ components:
         ingredient_tracker_id: { type: integer }
         quantity: { type: number }
       required: [menu_item_projection_id, ingredient_tracker_id, quantity]
-    InventoryYieldConfig:
-      type: object
-      properties:
-        id: { type: integer }
-        ingredient_tracker_id: { type: integer }
-        expected_output_per_unit: { type: number }
-    InventoryYieldConfigCreate:
-      type: object
-      properties:
-        ingredient_tracker_id: { type: integer }
-        expected_output_per_unit: { type: number }
-      required: [ingredient_tracker_id, expected_output_per_unit]
 
     InventoryMovement:
       type: object
@@ -1688,53 +1077,88 @@ components:
         id: { type: integer }
         store_id: { type: integer }
         ingredient_tracker_id: { type: integer }
+        audit_session_id:
+          anyOf:
+            - type: integer
+            - type: 'null'
         movement_type:
           type: string
-          enum: [inflow, adjustment, outflow]
+          enum: [inflow]
         quantity: { type: number }
         occurred_at: { type: string, format: date-time }
         source: { type: string }
-      required: [id, store_id, ingredient_tracker_id, movement_type, quantity, occurred_at, source]
 
     InventoryMovementCreate:
       type: object
       properties:
         ingredient_tracker_id: { type: integer }
+        audit_session_id:
+          anyOf:
+            - type: integer
+            - type: 'null'
         movement_type:
           type: string
-          enum: [inflow, adjustment, outflow]
+          enum: [inflow]
         quantity: { type: number }
         occurred_at: { type: string, format: date-time }
         source: { type: string }
       required: [ingredient_tracker_id, movement_type, quantity]
 
-    EnvelopeInventoryMovement:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/InventoryMovement'
+    IngredientAuditSession:
+      type: object
+      properties:
+        id: { type: integer }
+        ingredient_tracker_id: { type: integer }
+        start_date: { type: string, format: date-time }
+        initial_quantity: { type: number }
+        active: { type: boolean }
+        ended_at:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        expected_consumption: { type: number }
+        manual_inflows: { type: number }
+        estimated_remaining: { type: number }
 
-    EnvelopeInventoryMovements:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                inventory_movements:
-                  type: array
-                  items: { $ref: '#/components/schemas/InventoryMovement' }
+    IngredientAuditSessionCreate:
+      type: object
+      properties:
+        ingredient_tracker_id: { type: integer }
+        start_date: { type: string, format: date-time }
+        initial_quantity: { type: number }
+      required: [ingredient_tracker_id, start_date, initial_quantity]
 
-    EnvelopeAnomalyFlag:
-      allOf:
-        - $ref: '#/components/schemas/Envelope'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/AnomalyFlag'
+    IngredientAuditSessionUpdate:
+      type: object
+      properties:
+        active: { type: boolean }
+        ended_at:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+
+    NotificationSetting:
+      type: object
+      properties:
+        id: { type: integer }
+        store_id: { type: integer }
+        telegram_enabled: { type: boolean }
+        telegram_chat_id:
+          anyOf:
+            - type: string
+            - type: 'null'
+
+    NotificationSettingUpdate:
+      type: object
+      properties:
+        telegram_enabled: { type: boolean }
+        telegram_chat_id:
+          anyOf:
+            - type: string
+            - type: 'null'
+
     StoreClient:
       type: object
       properties:
@@ -1755,12 +1179,13 @@ components:
           anyOf:
             - type: string
             - type: 'null'
-          description: "Only returned on create/rotate"
+
     StoreClientCreate:
       type: object
       properties:
         name: { type: string }
       required: [name]
+
     StoreUser:
       type: object
       properties:
@@ -1769,88 +1194,81 @@ components:
         user_id: { type: integer }
         role: { type: string }
         user_email: { type: string, format: email }
+
     StoreUserCreate:
       type: object
       properties:
         user_id: { type: integer }
         role: { type: string }
       required: [user_id]
-    NotificationSetting:
+
+    WeeklyMenuItemSale:
+      type: object
+      properties:
+        menu_item_projection_id: { type: integer }
+        name: { type: string }
+        quantity_sold: { type: integer }
+        total_sales_amount: { type: number }
+
+    WeeklySalesReport:
       type: object
       properties:
         id: { type: integer }
         store_id: { type: integer }
-        telegram_enabled: { type: boolean }
-        telegram_chat_id:
-          anyOf:
-            - type: string
-            - type: 'null'
-        last_notified_flag_id:
-          anyOf:
-            - type: integer
-            - type: 'null'
-      required: [id, store_id, telegram_enabled]
-    NotificationSettingUpdate:
-      type: object
-      properties:
-        telegram_enabled: { type: boolean }
-        telegram_chat_id:
-          anyOf:
-            - type: string
-            - type: 'null'
-    Event:
-      type: object
-      properties:
-        id: { type: integer }
-        store_id: { type: integer }
-        event_batch_id: { type: integer }
-        event_type: { type: string }
-        payload:
-          type: object
-          additionalProperties: true
-        occurred_at: { type: string, format: date-time }
-    EventCreate:
-      type: object
-      properties:
-        event_type: { type: string }
-        payload:
-          type: object
-          additionalProperties: true
-        occurred_at: { type: string, format: date-time }
-      required: [event_type, payload, occurred_at]
-    EventBatchCreate:
-      type: object
-      properties:
-        business_date: { type: string, format: date }
-        source: { type: string }
-      required: [business_date]
-    EventBatch:
-      type: object
-      properties:
-        id: { type: integer }
-        store_id: { type: integer }
-        business_date: { type: string, format: date }
-        source: { type: string }
-    EventBatchWithEvents:
+        week_start_date: { type: string, format: date }
+        week_end_date: { type: string, format: date }
+        total_sales_amount: { type: number }
+        total_orders_count: { type: integer }
+        total_items_sold: { type: integer }
+        generated_at: { type: string, format: date-time }
+
+    WeeklySalesReportDetails:
       allOf:
-        - $ref: '#/components/schemas/EventBatch'
+        - $ref: '#/components/schemas/WeeklySalesReport'
         - type: object
           properties:
-            events:
+            top_items:
               type: array
-              items: { $ref: '#/components/schemas/Event' }
-    AnomalyFlag:
+              items: { $ref: '#/components/schemas/WeeklyMenuItemSale' }
+            bottom_items:
+              type: array
+              items: { $ref: '#/components/schemas/WeeklyMenuItemSale' }
+            unsold_items:
+              type: array
+              items:
+                type: object
+                properties:
+                  menu_item_projection_id: { type: integer }
+                  name: { type: string }
+
+    SalesDashboard:
       type: object
       properties:
-        id: { type: integer }
-        store_id: { type: integer }
-        anomaly_rule_id: { type: integer }
-        event_batch_id: { type: integer }
-        message: { type: string }
-        triggered_at: { type: string, format: date-time }
-        acknowledged: { type: boolean }
-        acknowledged_at:
-          anyOf:
-            - type: string
-              format: date-time
-            - type: 'null'
+        total_sales_amount: { type: number }
+        total_orders_count: { type: integer }
+        total_items_sold: { type: integer }
+        daily_sales_trend:
+          type: array
+          items:
+            type: object
+            properties:
+              business_date: { type: string, format: date }
+              total_sales_amount: { type: number }
+              total_orders_count: { type: integer }
+              total_items_sold: { type: integer }
+        top_items:
+          type: array
+          items:
+            type: object
+            properties:
+              menu_item_projection_id: { type: integer }
+              name: { type: string }
+              quantity_sold: { type: integer }
+              total_sales_amount: { type: number }
+        unsold_items:
+          type: array
+          items:
+            type: object
+            properties:
+              menu_item_projection_id: { type: integer }
+              name: { type: string }

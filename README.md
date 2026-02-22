@@ -31,6 +31,13 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 - `POST/GET /stores/:store_id/inventory_movements` records manual inflows; can optionally attach an inflow to an active audit session via `audit_session_id`.
 - `GET/PATCH /stores/:store_id/notification_setting` manage Telegram delivery configuration (owner-only) with `telegram_enabled` and `telegram_chat_id`; notifications silently no-op if disabled or missing.
 
+## Reporting & Dashboard APIs
+- `GET /api/v1/stores/:store_id/reports/weekly_sales_reports` list weekly summaries.
+- `GET /api/v1/stores/:store_id/reports/weekly_sales_reports/:id` show a weekly summary with top/bottom/unsold items.
+- `GET /api/v1/stores/:store_id/dashboard/sales?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` returns totals, daily trend, top items, and unsold items.
+- Weekly report generation is idempotent per `(store_id, week_start_date)` and uses store timezone (Monday–Sunday business week).
+- Daily sales summaries are incrementally refreshed from `ORDER_CREATED` ingest events.
+
 Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_REMOVED, INVENTORY_ADJUSTED.
 
 ## Ingredient Tracking (On-Demand Audit)
@@ -77,7 +84,8 @@ All calculations are computed on demand. The system is observational, not author
 4) Run the test suite: `bin/rails test`.
 
 ## Notifications
-- Notification settings are store-owned configuration values; no anomaly notification jobs are used in the ingredient audit flow.
+- Notification settings are store-owned configuration values.
+- Set `TELEGRAM_BOT_TOKEN` to enable Telegram weekly report delivery.
 
 ## Notes and Constraints
 - Event and mapping records are append-only at the model level to protect auditability.

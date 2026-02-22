@@ -1,24 +1,38 @@
 app: SpeyPOS Cloud Frontend
+system_scope:
+  ingredient_tracking:
+    model: Observational, on-demand audit engine
+    behavior:
+      - No automatic anomaly/enforcement workflow in runtime UI/API flows
+      - Owners open/close ingredient audit sessions manually as needed
+      - Consumption and remaining values are computed on demand from event history + mappings + manual inflows
+  reporting_and_analytics:
+    model: Read-focused reporting from ORDER_CREATED events
+    behavior:
+      - Weekly sales reports are generated per store and exposed via read APIs
+      - Dashboard analytics are queried by date range for trend and item-performance views
+      - Telegram weekly summary delivery is controlled only by store notification settings
 personas:
   - role: owner
     capabilities:
       - Full store administration
       - Issue/rotate POS API keys
-      - Manage ingredient audits, mappings, store users, and notifications
+      - Manage ingredient audit sessions, mappings, store users, notifications, and reporting access
   - role: manager
     capabilities:
-      - View store data and analytics
+      - View store data, reports, and analytics
       - Review events
       - No administrative mutations outside viewing
 
 api_contract:
-  response_envelope: data + meta with request_id; errors as { errors: [{ code, message, details? }], meta }
+  response_envelope: 'data + meta with request_id; errors as { errors: [{ code, message, details? }], meta }'
   pagination: page, per_page (default 50, max 200), count, total, total_pages, next_page, prev_page
   role_hints: meta.required_role, meta.allowed_actions inform UI affordances
   auth:
     - Browser users: JWT via auth_token HttpOnly cookie or Authorization Bearer header
     - POS ingest: X-Api-Key per store client
   store_scope: All resources are store-scoped; no cross-store access; events and mappings are append-only
+  reporting_data_source: Sales reporting and dashboard analytics are derived from ORDER_CREATED event payloads
 
 pages:
   - id: auth
@@ -51,6 +65,7 @@ pages:
     title: Store user management
     audience: [owner]
     endpoints:
+      - GET /stores/:store_id/users
       - POST /stores/:store_id/users
     notes:
       - Creates manager-role users; owner role not assignable via this endpoint
@@ -100,7 +115,8 @@ pages:
       - DELETE /stores/:store_id/ingredient_audit_sessions/:id
     notes:
       - On-demand and optional; owner starts and ends sessions manually
-      - Dashboard response includes expected_consumption, manual_inflows, estimated_remaining
+      - Response includes expected_consumption, manual_inflows, estimated_remaining
+      - Replaces previous anomaly/enforcement-oriented tracking behavior
 
   - id: ingredient_trackers
     title: Ingredient trackers
@@ -141,3 +157,46 @@ pages:
       - POST /stores/:store_id/inventory_movements
     notes:
       - Manual inflow records can be linked to active audit sessions using audit_session_id
+
+  - id: weekly_sales_reports
+    title: Weekly sales reports
+    audience: [owner, manager]
+    endpoints:
+      - GET /api/v1/stores/:store_id/reports/weekly_sales_reports
+      - GET /api/v1/stores/:store_id/reports/weekly_sales_reports/:id
+    outputs:
+      - List returns weekly_sales_reports[] with: id, store_id, week_start_date, week_end_date, total_sales_amount, total_orders_count, total_items_sold, generated_at
+      - Detail returns WeeklySalesReport fields plus top_items[], bottom_items[], unsold_items[]
+      - top_items[]/bottom_items[] fields: menu_item_projection_id, name, quantity_sold, total_sales_amount
+      - unsold_items[] fields: menu_item_projection_id, name
+    notes:
+      - Read-only report archive by store and week
+      - Supports pagination via page/per_page
+      - Meta includes required_role and allowed_actions for UI gating
+
+  - id: sales_dashboard
+    title: Sales dashboard analytics
+    audience: [owner, manager]
+    endpoints:
+      - GET /api/v1/stores/:store_id/dashboard/sales?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD&top_n=5
+    outputs:
+      - total_sales_amount, total_orders_count, total_items_sold
+      - daily_sales_trend[] fields: business_date, total_sales_amount, total_orders_count, total_items_sold
+      - top_items[] fields: menu_item_projection_id, name, quantity_sold, total_sales_amount
+      - unsold_items[] fields: menu_item_projection_id, name
+    notes:
+      - Requires start_date and end_date query params
+      - top_n is optional; defaults to 5
+      - Date-range analytics are read-only and intended for manager/owner insights
+      - Invalid date params return 422 validation error
+
+  - id: weekly_report_delivery
+    title: Weekly report Telegram delivery
+    audience: [owner]
+    endpoints:
+      - GET /stores/:store_id/notification_setting
+      - PATCH /stores/:store_id/notification_setting
+    notes:
+      - Controlled by telegram_enabled and telegram_chat_id in notification settings
+      - Backend skips delivery when Telegram config is incomplete or disabled
+      - Delivery is asynchronous and does not block reporting APIs

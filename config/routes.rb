@@ -36,4 +36,18 @@ Rails.application.routes.draw do
 
     resources :store_users, only: %i[index create], path: "users"
   end
+
+  namespace :api do
+    namespace :v1 do
+      resources :stores, only: [] do
+        namespace :reports do
+          resources :weekly_sales_reports, only: %i[index show]
+        end
+
+        namespace :dashboard do
+          resources :sales, only: :index
+        end
+      end
+    end
+  end
 end
