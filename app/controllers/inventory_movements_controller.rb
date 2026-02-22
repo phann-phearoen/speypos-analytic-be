@@ -55,7 +55,7 @@ class InventoryMovementsController < ApplicationController
   end
 
   def movement_params
-    params.require(:inventory_movement).permit(:ingredient_tracker_id, :movement_type, :quantity, :occurred_at, :source)
+    params.require(:inventory_movement).permit(:ingredient_tracker_id, :audit_session_id, :movement_type, :quantity, :occurred_at, :source)
   end
 
   def movement_payload(movement)
@@ -63,6 +63,7 @@ class InventoryMovementsController < ApplicationController
       id: movement.id,
       store_id: movement.store_id,
       ingredient_tracker_id: movement.ingredient_tracker_id,
+      audit_session_id: movement.audit_session_id,
       movement_type: movement.movement_type,
       quantity: movement.quantity,
       occurred_at: movement.occurred_at,

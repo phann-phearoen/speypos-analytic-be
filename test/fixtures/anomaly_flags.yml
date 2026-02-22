@@ -1,9 +1,0 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
-
-one:
-  store: one
-  anomaly_rule: one
-  event_batch: one
-  message: Preexisting flag
-  triggered_at: 2026-02-02 17:00:00
-  acknowledged: false

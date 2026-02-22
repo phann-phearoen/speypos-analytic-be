@@ -23,7 +23,6 @@ class EventBatchesController < ApplicationController
         event_payload[:success] = true
         event_payload[:event_batch_id] = batch.id
 
-        EvaluateAnomaliesJob.perform_later(batch.id)
 	      render_success(event_batch_payload(batch), status: :created)
       else
         event_payload[:success] = false

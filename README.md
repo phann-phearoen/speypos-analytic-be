@@ -18,8 +18,7 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 - IngredientTracker: owner-defined tracked ingredients with a base unit.
 - MenuItemProjection: lightweight POS menu projection for yield mapping.
 - MenuItemTrackerMapping: explicit quantity of an ingredient consumed per menu item (append-only).
-- InventoryYieldConfig: expected output per unit for a tracker (e.g., 1kg beans → 50 shots).
-- AnomalyRule: rule-based thresholds (e.g., yield deviation, unusual void rate), enabled flag.
+- IngredientAuditSession: owner-started audit window for a single ingredient tracker with `start_date`, `initial_quantity`, and optional `ended_at`.
 - StoreClient: POS credential with per-store API key (digest only), used for ingest-only access.
 
 ## Configuration APIs (owner-only, per store)
@@ -28,14 +27,24 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 - `GET /stores/:store_id/menu_item_projections/suggestions` returns candidate projections inferred from recent order events (`items[].menu_item_id`/`name`), with counts and first/last seen timestamps.
 - `POST /stores/:store_id/menu_item_projections/accept_suggestions` bulk-creates missing projections from suggestions; supports `dry_run` (default false) and `overwrite_display_name` (default false). Existing projections are not renamed unless overwrite is true; provenance timestamps are updated.
 - `POST/GET /stores/:store_id/menu_item_mappings` create/list mappings between projections and trackers with `quantity`; mappings are append-only and store-scoped.
-- `POST/PATCH/GET /stores/:store_id/inventory_yield_configs` manage expected yield per ingredient tracker (one config per tracker).
-- `POST/PATCH/GET/DELETE /stores/:store_id/anomaly_rules` manage anomaly rules with `rule_type` (yield_deviation, unusual_void_rate), thresholds, and enabled flag.
-- `GET /stores/:store_id/anomaly_flags` list anomaly flags (owner-only) with filters (`anomaly_rule_id`, `event_batch_id`, `acknowledged`, `page`, `per_page`) and pagination metadata.
-- `PATCH /stores/:store_id/anomaly_flags/:id` acknowledge a flag (sets `acknowledged`, `acknowledged_at`).
-- `POST /stores/:store_id/anomaly_flags/acknowledge` bulk acknowledge flags by ids.
+- `POST/GET/PATCH/DELETE /stores/:store_id/ingredient_audit_sessions` manage owner-driven audit sessions.
+- `POST/GET /stores/:store_id/inventory_movements` records manual inflows; can optionally attach an inflow to an active audit session via `audit_session_id`.
 - `GET/PATCH /stores/:store_id/notification_setting` manage Telegram delivery configuration (owner-only) with `telegram_enabled` and `telegram_chat_id`; notifications silently no-op if disabled or missing.
 
 Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_REMOVED, INVENTORY_ADJUSTED.
+
+## Ingredient Tracking (On-Demand Audit)
+- Ingredient tracking is an **on-demand ingredient audit system**.
+- It is **not** stock management.
+- It does **not** enforce staff workflow.
+- It does **not** auto-flag fraud or generate anomaly flags.
+- Audit sessions are optional and owner-controlled.
+
+Audit formula:
+- `expected_consumption = sum(order_item.quantity * mapping.quantity)` from `ORDER_CREATED` event items and `menu_item_tracker_mappings`.
+- `estimated_remaining = initial_quantity + manual_inflows - expected_consumption`.
+
+All calculations are computed on demand. The system is observational, not authoritative.
 
 ## Authentication
 - Users (owners/managers) authenticate via JWT set in an HttpOnly cookie; store membership gates access.
@@ -68,10 +77,10 @@ Event types supported: ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_R
 4) Run the test suite: `bin/rails test`.
 
 ## Notifications
-- Set `TELEGRAM_BOT_TOKEN` to enable Telegram delivery. Each store can toggle delivery and set its chat id via the notification setting endpoint; delivery silently skips when the token or chat id is absent.
+- Notification settings are store-owned configuration values; no anomaly notification jobs are used in the ingredient audit flow.
 
 ## Notes and Constraints
 - Event and mapping records are append-only at the model level to protect auditability.
 - Mapping changes should be made by adding new mappings rather than updating existing ones.
 - Menu items are projections only; orders/payments are not modeled as tables.
-- Inventory is represented via movement events, not live counts.
+- Inventory movement entries are manual inflows used for audit estimation, not live stock authority.

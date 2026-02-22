@@ -4,12 +4,12 @@ personas:
     capabilities:
       - Full store administration
       - Issue/rotate POS API keys
-      - Manage anomaly rules, mappings, yields, store users, and notifications
+      - Manage ingredient audits, mappings, store users, and notifications
   - role: manager
     capabilities:
       - View store data and analytics
-      - Review events and anomaly flags
-      - No administrative mutations outside viewing and acknowledgments
+      - Review events
+      - No administrative mutations outside viewing
 
 api_contract:
   response_envelope: data + meta with request_id; errors as { errors: [{ code, message, details? }], meta }
@@ -90,6 +90,18 @@ pages:
       - Event records are append-only; ensure store alignment
       - Event types include ORDER_CREATED, SHIFT_CLOSED, INVENTORY_ADDED, INVENTORY_REMOVED, INVENTORY_ADJUSTED
 
+  - id: ingredient_audit_sessions
+    title: Ingredient audit sessions
+    audience: [owner]
+    endpoints:
+      - POST /stores/:store_id/ingredient_audit_sessions
+      - GET /stores/:store_id/ingredient_audit_sessions/:id
+      - PATCH /stores/:store_id/ingredient_audit_sessions/:id
+      - DELETE /stores/:store_id/ingredient_audit_sessions/:id
+    notes:
+      - On-demand and optional; owner starts and ends sessions manually
+      - Dashboard response includes expected_consumption, manual_inflows, estimated_remaining
+
   - id: ingredient_trackers
     title: Ingredient trackers
     audience: [owner]
@@ -120,35 +132,12 @@ pages:
     notes:
       - Append-only; quantity must be positive; store alignment enforced
 
-  - id: inventory_yield_configs
-    title: Inventory yield configs
+  - id: inventory_movements
+    title: Manual inflow adjustments
     audience: [owner]
     endpoints:
-      - GET /stores/:store_id/inventory_yield_configs/:id
-      - POST /stores/:store_id/inventory_yield_configs
-      - PATCH /stores/:store_id/inventory_yield_configs/:id
+      - GET /stores/:store_id/inventory_movements
+      - GET /stores/:store_id/inventory_movements/:id
+      - POST /stores/:store_id/inventory_movements
     notes:
-      - One config per ingredient_tracker; expected_output_per_unit > 0
-
-  - id: anomaly_rules
-    title: Anomaly rules
-    audience: [owner]
-    endpoints:
-      - GET /stores/:store_id/anomaly_rules
-      - GET /stores/:store_id/anomaly_rules/:id
-      - POST /stores/:store_id/anomaly_rules
-      - PATCH /stores/:store_id/anomaly_rules/:id
-      - DELETE /stores/:store_id/anomaly_rules/:id
-    notes:
-      - rule_type in [yield_deviation, unusual_void_rate]; thresholds non-negative; enabled flag
-
-  - id: anomaly_flags
-    title: Anomaly flags
-    audience: [owner, manager]
-    endpoints:
-      - GET /stores/:store_id/anomaly_flags
-      - PATCH /stores/:store_id/anomaly_flags/:id
-      - POST /stores/:store_id/anomaly_flags/acknowledge
-    notes:
-      - Supports filters: anomaly_rule_id, event_batch_id, acknowledged, page, per_page
-      - Acknowledge marks acknowledged_at
+      - Manual inflow records can be linked to active audit sessions using audit_session_id

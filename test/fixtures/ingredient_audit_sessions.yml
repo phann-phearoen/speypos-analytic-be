@@ -1,0 +1,12 @@
+active_coffee_audit:
+  ingredient_tracker: one
+  start_date: 2026-02-02 13:00:00
+  initial_quantity: 10.0
+  active: true
+
+ended_coffee_audit:
+  ingredient_tracker: one
+  start_date: 2026-02-02 13:00:00
+  initial_quantity: 10.0
+  active: false
+  ended_at: 2026-02-03 08:30:00

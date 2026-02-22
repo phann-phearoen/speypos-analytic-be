@@ -37,8 +37,7 @@ class StoreNotificationSettingsController < ApplicationController
       id: setting.id,
       store_id: setting.store_id,
       telegram_enabled: setting.telegram_enabled,
-      telegram_chat_id: setting.telegram_chat_id,
-      last_notified_flag_id: setting.last_notified_flag_id
+      telegram_chat_id: setting.telegram_chat_id
     }
   end
 end
