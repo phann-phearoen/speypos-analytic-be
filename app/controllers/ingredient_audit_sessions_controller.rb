@@ -89,7 +89,6 @@ class IngredientAuditSessionsController < ApplicationController
       active: session.active,
       ended_at: session.ended_at,
       expected_consumption: session.expected_consumption,
-      manual_inflows: session.manual_inflows,
       estimated_remaining: session.estimated_remaining
     }
   end

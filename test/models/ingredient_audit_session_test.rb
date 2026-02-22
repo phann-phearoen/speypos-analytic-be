@@ -9,12 +9,6 @@ class IngredientAuditSessionTest < ActiveSupport::TestCase
     assert_in_delta 3.0, session.expected_consumption.to_f, 0.0001
   end
 
-  test "manual_inflows defaults to zero" do
-    session = ingredient_audit_sessions(:active_coffee_audit)
-
-    assert_in_delta 0.0, session.manual_inflows.to_f, 0.0001
-  end
-
   test "calculates estimated_remaining correctly" do
     session = ingredient_audit_sessions(:active_coffee_audit)
 
@@ -61,9 +55,4 @@ class IngredientAuditSessionTest < ActiveSupport::TestCase
     assert_equal 0, session.expected_consumption.to_f
   end
 
-  test "manual_inflows remains zero" do
-    session = ingredient_audit_sessions(:active_coffee_audit)
-
-    assert_in_delta 0.0, session.manual_inflows.to_f, 0.0001
-  end
 end

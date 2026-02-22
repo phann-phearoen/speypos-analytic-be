@@ -12,10 +12,6 @@ class IngredientAuditSession < ApplicationRecord
     IngredientAudit::ConsumptionCalculator.new(audit_session: self).call
   end
 
-  def manual_inflows
-    BigDecimal("0")
-  end
-
   def estimated_remaining
     IngredientAudit::RemainingEstimator.new(audit_session: self).call
   end

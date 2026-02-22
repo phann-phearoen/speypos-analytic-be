@@ -5,7 +5,7 @@ module IngredientAudit
     end
 
     def call
-      initial_quantity + manual_inflows - expected_consumption
+      initial_quantity - expected_consumption
     end
 
     private
@@ -14,10 +14,6 @@ module IngredientAudit
 
     def initial_quantity
       BigDecimal(audit_session.initial_quantity.to_s)
-    end
-
-    def manual_inflows
-      BigDecimal(audit_session.manual_inflows.to_s)
     end
 
     def expected_consumption

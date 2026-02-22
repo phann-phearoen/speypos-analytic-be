@@ -1059,7 +1059,6 @@ components:
               format: date-time
             - type: 'null'
         expected_consumption: { type: number }
-        manual_inflows: { type: number }
         estimated_remaining: { type: number }
 
     IngredientAuditSessionCreate:

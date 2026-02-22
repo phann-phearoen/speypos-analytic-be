@@ -116,7 +116,7 @@ pages:
       - DELETE /stores/:store_id/ingredient_audit_sessions/:id
     notes:
       - On-demand and optional; owner starts and ends sessions manually
-      - Response includes expected_consumption, manual_inflows, estimated_remaining
+      - Response includes expected_consumption and estimated_remaining
       - Replaces previous anomaly/enforcement-oriented tracking behavior
 
   - id: ingredient_trackers
