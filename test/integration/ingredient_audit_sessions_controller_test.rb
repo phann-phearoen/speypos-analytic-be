@@ -24,6 +24,44 @@ class IngredientAuditSessionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal true, response.parsed_body.dig("data", "active")
   end
 
+  test "owner can list ingredient audit sessions with pagination meta" do
+    cookie = login_user(email: users(:owner_main).email)
+
+    get "/stores/#{stores(:one).id}/ingredient_audit_sessions", headers: { "HTTP_COOKIE" => cookie }
+
+    assert_response :success
+    body = response.parsed_body
+
+    assert_equal "owner", body.dig("meta", "required_role")
+    assert_equal %w[index create], body.dig("meta", "allowed_actions")
+    assert_equal 2, body.dig("meta", "pagination", "count")
+    assert_equal 2, body.dig("meta", "pagination", "total")
+    assert_equal 2, body.dig("data", "ingredient_audit_sessions").size
+  end
+
+  test "owner can filter ingredient audit sessions by status and ingredient_tracker_id" do
+    cookie = login_user(email: users(:owner_main).email)
+    tracker = IngredientTracker.create!(store: stores(:one), name: "Milk", base_unit: "L")
+    IngredientAuditSession.create!(
+      ingredient_tracker: tracker,
+      start_date: Time.current,
+      initial_quantity: 20,
+      active: false,
+      ended_at: Time.current
+    )
+
+    get "/stores/#{stores(:one).id}/ingredient_audit_sessions",
+        params: { status: "inactive", ingredient_tracker_id: tracker.id },
+        headers: { "HTTP_COOKIE" => cookie }
+
+    assert_response :success
+    sessions = response.parsed_body.dig("data", "ingredient_audit_sessions")
+
+    assert_equal 1, sessions.size
+    assert_equal tracker.id, sessions.first["ingredient_tracker_id"]
+    assert_equal false, sessions.first["active"]
+  end
+
   test "owner can fetch estimated remaining" do
     cookie = login_user(email: users(:owner_main).email)
     session = ingredient_audit_sessions(:active_coffee_audit)
@@ -56,6 +94,14 @@ class IngredientAuditSessionsControllerTest < ActionDispatch::IntegrationTest
          params: { ingredient_audit_session: { ingredient_tracker_id: ingredient_trackers(:two).id, start_date: Time.current, initial_quantity: 10 } },
          headers: { "HTTP_COOKIE" => cookie },
          as: :json
+
+    assert_response :forbidden
+  end
+
+  test "non-owner cannot list ingredient audit sessions" do
+    cookie = login_user(email: users(:manager).email)
+
+    get "/stores/#{stores(:two).id}/ingredient_audit_sessions", headers: { "HTTP_COOKIE" => cookie }
 
     assert_response :forbidden
   end

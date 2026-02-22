@@ -4,6 +4,24 @@ class IngredientAuditSessionsController < ApplicationController
   before_action -> { require_store_owner!(@store) }
   before_action :set_audit_session, only: %i[show update destroy]
 
+  def index
+    sessions = IngredientAuditSession
+      .joins(:ingredient_tracker)
+      .where(ingredient_trackers: { store_id: @store.id })
+      .order(start_date: :desc, id: :desc)
+
+    sessions = sessions.where(ingredient_tracker_id: params[:ingredient_tracker_id]) if params[:ingredient_tracker_id].present?
+    sessions = apply_status_filter(sessions)
+
+    paginated, pagination = paginate(sessions)
+
+    render_success(
+      { ingredient_audit_sessions: paginated.map { |session| audit_session_payload(session) } },
+      status: :ok,
+      meta: { pagination: pagination, required_role: "owner", allowed_actions: %w[index create] }
+    )
+  end
+
   def create
     tracker = @store.ingredient_trackers.find(audit_session_params[:ingredient_tracker_id])
     audit_session = tracker.ingredient_audit_sessions.new(
@@ -74,5 +92,15 @@ class IngredientAuditSessionsController < ApplicationController
       manual_inflows: session.manual_inflows,
       estimated_remaining: session.estimated_remaining
     }
+  end
+
+  def apply_status_filter(scope)
+    status = params[:status].to_s.strip.downcase
+    return scope if status.blank?
+
+    return scope.where(active: true) if %w[active open true].include?(status)
+    return scope.where(active: false) if %w[inactive ended closed false].include?(status)
+
+    scope
   end
 end

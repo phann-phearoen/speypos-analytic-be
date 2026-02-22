@@ -30,7 +30,7 @@ Rails.application.routes.draw do
     end
     resources :menu_item_tracker_mappings, path: "menu_item_mappings", only: %i[index show create]
     resources :inventory_movements, only: %i[index show create]
-    resources :ingredient_audit_sessions, only: %i[create show update destroy]
+    resources :ingredient_audit_sessions, only: %i[index create show update destroy]
 
     resource :notification_setting, only: %i[show update], controller: "store_notification_settings"
 

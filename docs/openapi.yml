@@ -348,6 +348,38 @@ paths:
         '200': { $ref: '#/components/responses/EnvelopeInventoryMovement' }
 
   /stores/{store_id}/ingredient_audit_sessions:
+    get:
+      summary: List ingredient audit sessions for a store
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            enum: [active, inactive]
+        - in: query
+          name: ingredient_tracker_id
+          required: false
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Ingredient audit sessions list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          ingredient_audit_sessions:
+                            type: array
+                            items: { $ref: '#/components/schemas/IngredientAuditSession' }
     post:
       summary: Start ingredient audit session
       parameters:
