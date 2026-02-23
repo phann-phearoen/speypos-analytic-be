@@ -1,0 +1,188 @@
+feature: store_settings
+version: 1
+status: active
+last_updated: '2026-02-23'
+
+summary:
+  purpose: >-
+    Store-level configuration system backed by a strict JSON settings document.
+    Replaces Telegram-only notification configuration with a scalable structure
+    for store preferences (for example currency, language, and notification channels).
+
+transition:
+  legacy_system:
+    table: store_notification_settings
+    endpoint: GET/PATCH /stores/:store_id/notification_setting
+    fields:
+      - telegram_enabled
+      - telegram_chat_id
+    scope: telegram notifications only
+
+  new_system:
+    table: store_settings
+    json_column: settings
+    endpoint: GET/PATCH /stores/:store_id/settings
+    scope: store-level settings namespaces (general + notifications)
+
+  migration:
+    migration_file: db/migrate/20260223100000_replace_store_notification_settings_with_store_settings.rb
+    behavior:
+      - Creates store_settings with unique store_id and non-null settings JSON default {}
+      - Backfills legacy telegram_enabled + telegram_chat_id into settings.notifications.telegram
+      - Adds default general settings during backfill
+      - Drops legacy store_notification_settings table
+
+  breaking_changes:
+    - Old endpoint /stores/:store_id/notification_setting is removed
+    - Old flat Telegram fields are removed from API payloads
+    - New API payload is nested under data.settings
+
+ownership_and_access:
+  resource_owner: store owner
+  authorization:
+    required_role: owner
+    allowed_actions:
+      - show
+      - update
+  auth_requirements:
+    - User JWT (cookie or Bearer token)
+    - User must be owner of store in route scope
+
+endpoints:
+  - method: GET
+    path: /stores/:store_id/settings
+    purpose: Return the full current settings document for one store
+    response_envelope:
+      format: '{ data, meta }'
+      data_shape:
+        id: integer
+        store_id: integer
+        settings: object
+      meta_includes:
+        - request_id
+        - required_role
+        - allowed_actions
+
+  - method: PATCH
+    path: /stores/:store_id/settings
+    purpose: Partially update settings
+    request_body:
+      required_root_key: settings
+      example:
+        settings:
+          general:
+            currency: KHR
+          notifications:
+            telegram:
+              enabled: true
+              chat_id: '123456789'
+    semantics:
+      update_mode: deep_merge
+      deep_merge_description: >-
+        Only provided nested keys are updated; omitted keys remain unchanged.
+      unknown_keys: rejected
+    validation_error:
+      status: 422
+      code: invalid_store_setting
+      envelope: '{ errors: [{ code, message, details }], meta }'
+
+settings_schema:
+  type: object
+  additional_properties: false
+  namespaces:
+    general:
+      type: object
+      additional_properties: false
+      keys:
+        currency:
+          type: string
+          format: ISO-4217 uppercase 3-letter code
+          validation_regex: '^[A-Z]{3}$'
+          default: USD
+        language:
+          type: string
+          format: locale
+          accepted_patterns:
+            - 'xx'
+            - 'xx-YY'
+          validation_regex: '^[a-z]{2}(-[A-Z]{2})?$'
+          default: en
+
+    notifications:
+      type: object
+      additional_properties: false
+      keys:
+        telegram:
+          type: object
+          additional_properties: false
+          keys:
+            enabled:
+              type: boolean
+              default: false
+            chat_id:
+              type: string|null
+              default: null
+          conditional_rules:
+            - when: enabled == true
+              requirement: chat_id must be present
+
+defaults:
+  full_document:
+    general:
+      currency: USD
+      language: en
+    notifications:
+      telegram:
+        enabled: false
+        chat_id: null
+
+normalization_rules:
+  - settings is normalized with defaults before validation and persistence
+  - notifications.telegram.enabled is cast to boolean from incoming params
+
+consumer_notes:
+  ui_settings_page:
+    load: GET /stores/:store_id/settings
+    save: PATCH /stores/:store_id/settings with changed subset only
+  telegram_delivery:
+    enabled_condition: notifications.telegram.enabled == true
+    configured_condition: enabled + chat_id present
+    behavior_when_incomplete: notification delivery is skipped (no crash)
+
+examples:
+  get_response:
+    data:
+      id: 101
+      store_id: 1
+      settings:
+        general:
+          currency: USD
+          language: en
+        notifications:
+          telegram:
+            enabled: true
+            chat_id: '123456'
+    meta:
+      request_id: d5fb5fb7-8d33-45c1-9f8e-a3ac3df3b4f9
+      required_role: owner
+      allowed_actions: [show, update]
+
+  patch_request_merge_only_language:
+    settings:
+      general:
+        language: km
+
+  patch_request_invalid_unknown_key:
+    settings:
+      general:
+        currency: USD
+        decimal_separator: ','
+    expected_error_contains: 'unsupported keys'
+
+related_files:
+  - app/models/store_setting.rb
+  - app/controllers/store_settings_controller.rb
+  - config/routes.rb
+  - db/schema.rb
+  - db/migrate/20260223100000_replace_store_notification_settings_with_store_settings.rb
+  - docs/openapi.yml

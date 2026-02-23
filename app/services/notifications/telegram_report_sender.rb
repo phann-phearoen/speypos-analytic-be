@@ -10,7 +10,7 @@ module Notifications
     end
 
     def call
-      setting = weekly_sales_report.store.notification_setting
+      setting = weekly_sales_report.store.setting
       return false unless setting&.telegram_configured?
 
       bot_token = ENV["TELEGRAM_BOT_TOKEN"]

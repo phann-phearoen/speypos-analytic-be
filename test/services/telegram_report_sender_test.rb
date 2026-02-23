@@ -1,7 +1,7 @@
 require "test_helper"
 
 class TelegramReportSenderTest < ActiveSupport::TestCase
-  fixtures :stores, :store_notification_settings, :menu_item_projections
+  fixtures :stores, :store_settings, :menu_item_projections
 
   class FakeHttp
     class << self

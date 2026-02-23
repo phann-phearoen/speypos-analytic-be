@@ -1,0 +1,23 @@
+store_one_settings:
+  id: <%= ActiveRecord::FixtureSet.identify(:store_one_settings) %>
+  store: one
+  settings:
+    general:
+      currency: USD
+      language: en
+    notifications:
+      telegram:
+        enabled: true
+        chat_id: "123456"
+
+store_two_settings:
+  id: <%= ActiveRecord::FixtureSet.identify(:store_two_settings) %>
+  store: two
+  settings:
+    general:
+      currency: USD
+      language: en
+    notifications:
+      telegram:
+        enabled: false
+        chat_id: "999999"

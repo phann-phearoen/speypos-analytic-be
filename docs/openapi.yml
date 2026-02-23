@@ -397,15 +397,15 @@ paths:
       responses:
         '204': { description: Deleted }
 
-  /stores/{store_id}/notification_setting:
+  /stores/{store_id}/settings:
     get:
-      summary: Show notification setting
+      summary: Show store settings
       parameters:
         - $ref: '#/components/parameters/StoreId'
       responses:
-        '200': { $ref: '#/components/responses/EnvelopeNotificationSetting' }
+        '200': { $ref: '#/components/responses/EnvelopeStoreSetting' }
     patch:
-      summary: Update notification setting
+      summary: Update store settings
       parameters:
         - $ref: '#/components/parameters/StoreId'
       requestBody:
@@ -415,11 +415,11 @@ paths:
             schema:
               type: object
               properties:
-                notification_setting:
-                  $ref: '#/components/schemas/NotificationSettingUpdate'
-              required: [notification_setting]
+                settings:
+                  $ref: '#/components/schemas/StoreSettingUpdate'
+              required: [settings]
       responses:
-        '200': { $ref: '#/components/responses/EnvelopeNotificationSetting' }
+        '200': { $ref: '#/components/responses/EnvelopeStoreSetting' }
 
   /stores/{store_id}/clients:
     get:
@@ -808,8 +808,8 @@ components:
                 properties:
                   data: { $ref: '#/components/schemas/IngredientAuditSession' }
 
-    EnvelopeNotificationSetting:
-      description: Notification setting envelope
+    EnvelopeStoreSetting:
+      description: Store settings envelope
       content:
         application/json:
           schema:
@@ -817,7 +817,7 @@ components:
               - $ref: '#/components/schemas/Envelope'
               - type: object
                 properties:
-                  data: { $ref: '#/components/schemas/NotificationSetting' }
+                  data: { $ref: '#/components/schemas/StoreSetting' }
 
     EnvelopeStoreClient:
       description: Store client envelope
@@ -1079,25 +1079,61 @@ components:
               format: date-time
             - type: 'null'
 
-    NotificationSetting:
+    StoreSetting:
       type: object
       properties:
         id: { type: integer }
         store_id: { type: integer }
-        telegram_enabled: { type: boolean }
-        telegram_chat_id:
-          anyOf:
-            - type: string
-            - type: 'null'
+        settings:
+          type: object
+          additionalProperties: false
+          properties:
+            general:
+              type: object
+              additionalProperties: false
+              properties:
+                currency: { type: string, pattern: '^[A-Z]{3}$' }
+                language: { type: string, pattern: '^[a-z]{2}(-[A-Z]{2})?$' }
+              required: [currency, language]
+            notifications:
+              type: object
+              additionalProperties: false
+              properties:
+                telegram:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    enabled: { type: boolean }
+                    chat_id:
+                      anyOf:
+                        - type: string
+                        - type: 'null'
+                  required: [enabled]
+              required: [telegram]
+          required: [general, notifications]
 
-    NotificationSettingUpdate:
+    StoreSettingUpdate:
       type: object
       properties:
-        telegram_enabled: { type: boolean }
-        telegram_chat_id:
-          anyOf:
-            - type: string
-            - type: 'null'
+        general:
+          type: object
+          additionalProperties: false
+          properties:
+            currency: { type: string, pattern: '^[A-Z]{3}$' }
+            language: { type: string, pattern: '^[a-z]{2}(-[A-Z]{2})?$' }
+        notifications:
+          type: object
+          additionalProperties: false
+          properties:
+            telegram:
+              type: object
+              additionalProperties: false
+              properties:
+                enabled: { type: boolean }
+                chat_id:
+                  anyOf:
+                    - type: string
+                    - type: 'null'
 
     StoreClient:
       type: object

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_22_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_23_100000) do
   create_table "daily_sales_summaries", force: :cascade do |t|
     t.date "business_date", null: false
     t.datetime "created_at", null: false
@@ -110,13 +110,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_22_120000) do
     t.index ["store_id"], name: "index_store_clients_on_store_id"
   end
 
-  create_table "store_notification_settings", force: :cascade do |t|
+  create_table "store_settings", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.json "settings", default: {}, null: false
     t.integer "store_id", null: false
-    t.string "telegram_chat_id"
-    t.boolean "telegram_enabled", default: false, null: false
     t.datetime "updated_at", null: false
-    t.index ["store_id"], name: "index_store_notification_settings_on_store_id", unique: true
+    t.index ["store_id"], name: "index_store_settings_on_store_id", unique: true
   end
 
   create_table "store_users", force: :cascade do |t|
@@ -185,7 +184,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_22_120000) do
   add_foreign_key "menu_item_tracker_mappings", "ingredient_trackers"
   add_foreign_key "menu_item_tracker_mappings", "menu_item_projections"
   add_foreign_key "store_clients", "stores"
-  add_foreign_key "store_notification_settings", "stores"
+  add_foreign_key "store_settings", "stores"
   add_foreign_key "store_users", "stores"
   add_foreign_key "store_users", "users"
   add_foreign_key "stores", "users", column: "owner_user_id"

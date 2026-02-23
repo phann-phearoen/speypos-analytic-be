@@ -9,7 +9,7 @@ class Store < ApplicationRecord
 	has_many :menu_item_tracker_mappings, through: :menu_item_projections
 	has_many :weekly_sales_reports, dependent: :restrict_with_error
 	has_many :daily_sales_summaries, dependent: :restrict_with_error
-	has_one :notification_setting, class_name: "StoreNotificationSetting", dependent: :destroy
+	has_one :setting, class_name: "StoreSetting", dependent: :destroy
 
 	belongs_to :owner_user, class_name: "User"
 

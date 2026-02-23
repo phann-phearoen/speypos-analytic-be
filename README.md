@@ -28,7 +28,7 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 - `POST /stores/:store_id/menu_item_projections/accept_suggestions` bulk-creates missing projections from suggestions; supports `dry_run` (default false) and `overwrite_display_name` (default false). Existing projections are not renamed unless overwrite is true; provenance timestamps are updated.
 - `POST/GET /stores/:store_id/menu_item_mappings` create/list mappings between projections and trackers with `quantity`; mappings are append-only and store-scoped.
 - `POST/GET/PATCH/DELETE /stores/:store_id/ingredient_audit_sessions` manage owner-driven audit sessions.
-- `GET/PATCH /stores/:store_id/notification_setting` manage Telegram delivery configuration (owner-only) with `telegram_enabled` and `telegram_chat_id`; notifications silently no-op if disabled or missing.
+- `GET/PATCH /stores/:store_id/settings` manage store-level configuration (owner-only) via structured JSON (`general.currency`, `general.language`, `notifications.telegram.enabled`, `notifications.telegram.chat_id`); PATCH merges provided keys and rejects unknown keys.
 
 ## Reporting & Dashboard APIs
 - `GET /api/v1/stores/:store_id/reports/weekly_sales_reports` list weekly summaries.

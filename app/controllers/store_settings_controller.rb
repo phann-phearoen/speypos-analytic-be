@@ -1,4 +1,4 @@
-class StoreNotificationSettingsController < ApplicationController
+class StoreSettingsController < ApplicationController
   before_action :authenticate_user!
   before_action :set_store
   before_action -> { require_store_owner!(@store) }
@@ -10,11 +10,12 @@ class StoreNotificationSettingsController < ApplicationController
 
   def update
     setting = ensure_setting
+    setting.apply_patch(settings_params)
 
-    if setting.update(setting_params)
+    if setting.save
       render_success(setting_payload(setting), status: :ok, meta: { required_role: "owner", allowed_actions: %w[show update] })
     else
-      render_error(code: "invalid_notification_setting", message: "Validation failed", details: setting.errors.full_messages, status: :unprocessable_entity)
+      render_error(code: "invalid_store_setting", message: "Validation failed", details: setting.errors.full_messages, status: :unprocessable_entity)
     end
   end
 
@@ -25,19 +26,18 @@ class StoreNotificationSettingsController < ApplicationController
   end
 
   def ensure_setting
-    @store.notification_setting || @store.create_notification_setting!
+    @store.setting || @store.create_setting!
   end
 
-  def setting_params
-    params.require(:notification_setting).permit(:telegram_enabled, :telegram_chat_id)
+  def settings_params
+    params.require(:settings).to_unsafe_h
   end
 
   def setting_payload(setting)
     {
       id: setting.id,
       store_id: setting.store_id,
-      telegram_enabled: setting.telegram_enabled,
-      telegram_chat_id: setting.telegram_chat_id
+      settings: setting.normalized_settings
     }
   end
 end

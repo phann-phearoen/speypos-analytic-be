@@ -1,7 +1,7 @@
 require "test_helper"
 
 class GenerateWeeklySalesReportJobTest < ActiveJob::TestCase
-  fixtures :stores, :events, :event_batches, :store_notification_settings, :menu_item_projections
+  fixtures :stores, :events, :event_batches, :store_settings, :menu_item_projections
 
   test "creates weekly report for stores at monday 02:00 local time" do
     stores(:one).update!(timezone: "UTC")

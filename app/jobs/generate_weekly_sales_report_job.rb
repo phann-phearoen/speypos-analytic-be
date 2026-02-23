@@ -10,7 +10,7 @@ class GenerateWeeklySalesReportJob < ApplicationJob
       week_start = local_time.to_date.beginning_of_week(:monday) - 7.days
       report = Reports::WeeklySalesReportGenerator.new(store: store, week_start_date: week_start).call
 
-      if store.notification_setting&.telegram_configured?
+      if store.setting&.telegram_configured?
         Notifications::TelegramReportSender.new(weekly_sales_report: report).call
       end
     end

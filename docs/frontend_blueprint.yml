@@ -85,10 +85,10 @@ pages:
     title: Notification settings
     audience: [owner]
     endpoints:
-      - GET /stores/:store_id/notification_setting
-      - PATCH /stores/:store_id/notification_setting
+      - GET /stores/:store_id/settings
+      - PATCH /stores/:store_id/settings
     notes:
-      - Fields: telegram_enabled (bool), telegram_chat_id (string)
+      - Settings JSON includes general.currency, general.language, and notifications.telegram.enabled/chat_id
       - Owner-only; store-scoped; silently no-op in backend when disabled or missing chat id/token
       - UI should surface required_role/allowed_actions from meta for gating
 
@@ -185,9 +185,9 @@ pages:
     title: Weekly report Telegram delivery
     audience: [owner]
     endpoints:
-      - GET /stores/:store_id/notification_setting
-      - PATCH /stores/:store_id/notification_setting
+      - GET /stores/:store_id/settings
+      - PATCH /stores/:store_id/settings
     notes:
-      - Controlled by telegram_enabled and telegram_chat_id in notification settings
+      - Controlled by notifications.telegram.enabled and notifications.telegram.chat_id in store settings
       - Backend skips delivery when Telegram config is incomplete or disabled
       - Delivery is asynchronous and does not block reporting APIs
