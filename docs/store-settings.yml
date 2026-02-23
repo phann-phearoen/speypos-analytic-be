@@ -22,7 +22,7 @@ transition:
     table: store_settings
     json_column: settings
     endpoint: GET/PATCH /stores/:store_id/settings
-    scope: store-level settings namespaces (general + notifications)
+    scope: store-level settings namespaces (general + notifications + reports)
 
   migration:
     migration_file: db/migrate/20260223100000_replace_store_notification_settings_with_store_settings.rb
@@ -76,6 +76,10 @@ endpoints:
             telegram:
               enabled: true
               chat_id: '123456789'
+          reports:
+            weekly_schedule:
+              day_of_week: sunday
+              time: '09:00'
     semantics:
       update_mode: deep_merge
       deep_merge_description: >-
@@ -126,6 +130,24 @@ settings_schema:
             - when: enabled == true
               requirement: chat_id must be present
 
+    reports:
+      type: object
+      additional_properties: false
+      keys:
+        weekly_schedule:
+          type: object
+          additional_properties: false
+          keys:
+            day_of_week:
+              type: string
+              enum: [sunday, monday, tuesday, wednesday, thursday, friday, saturday]
+              default: sunday
+            time:
+              type: string
+              format: HH:MM 24-hour
+              validation_regex: '^(?:[01]\\d|2[0-3]):[0-5]\\d$'
+              default: '09:00'
+
 defaults:
   full_document:
     general:
@@ -135,10 +157,16 @@ defaults:
       telegram:
         enabled: false
         chat_id: null
+    reports:
+      weekly_schedule:
+        day_of_week: sunday
+        time: '09:00'
 
 normalization_rules:
   - settings is normalized with defaults before validation and persistence
   - notifications.telegram.enabled is cast to boolean from incoming params
+  - reports.weekly_schedule.day_of_week is normalized to lowercase
+  - reports.weekly_schedule.time accepts H:MM or HH:MM input and persists as HH:MM
 
 consumer_notes:
   ui_settings_page:
@@ -148,6 +176,9 @@ consumer_notes:
     enabled_condition: notifications.telegram.enabled == true
     configured_condition: enabled + chat_id present
     behavior_when_incomplete: notification delivery is skipped (no crash)
+  weekly_report_scheduler:
+    default_schedule: reports.weekly_schedule.day_of_week = sunday and reports.weekly_schedule.time = '09:00'
+    timezone: store timezone
 
 examples:
   get_response:
@@ -162,6 +193,10 @@ examples:
           telegram:
             enabled: true
             chat_id: '123456'
+        reports:
+          weekly_schedule:
+            day_of_week: sunday
+            time: '09:00'
     meta:
       request_id: d5fb5fb7-8d33-45c1-9f8e-a3ac3df3b4f9
       required_role: owner

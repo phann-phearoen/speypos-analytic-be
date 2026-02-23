@@ -28,13 +28,15 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 - `POST /stores/:store_id/menu_item_projections/accept_suggestions` bulk-creates missing projections from suggestions; supports `dry_run` (default false) and `overwrite_display_name` (default false). Existing projections are not renamed unless overwrite is true; provenance timestamps are updated.
 - `POST/GET /stores/:store_id/menu_item_mappings` create/list mappings between projections and trackers with `quantity`; mappings are append-only and store-scoped.
 - `POST/GET/PATCH/DELETE /stores/:store_id/ingredient_audit_sessions` manage owner-driven audit sessions.
-- `GET/PATCH /stores/:store_id/settings` manage store-level configuration (owner-only) via structured JSON (`general.currency`, `general.language`, `notifications.telegram.enabled`, `notifications.telegram.chat_id`); PATCH merges provided keys and rejects unknown keys.
+- `GET/PATCH /stores/:store_id/settings` manage store-level configuration (owner-only) via structured JSON (`general.currency`, `general.language`, `notifications.telegram.enabled`, `notifications.telegram.chat_id`, `reports.weekly_schedule.day_of_week`, `reports.weekly_schedule.time`); PATCH merges provided keys and rejects unknown keys.
 
 ## Reporting & Dashboard APIs
 - `GET /api/v1/stores/:store_id/reports/weekly_sales_reports` list weekly summaries.
 - `GET /api/v1/stores/:store_id/reports/weekly_sales_reports/:id` show a weekly summary with top/bottom/unsold items.
+- `POST /api/v1/stores/:store_id/reports/weekly_sales_reports/trigger` manually generate a weekly report (owner-only, optional `week_start_date=YYYY-MM-DD` Monday).
 - `GET /api/v1/stores/:store_id/dashboard/sales?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` returns totals, daily trend, top items, and unsold items.
 - Weekly report generation is idempotent per `(store_id, week_start_date)` and uses store timezone (Monday–Sunday business week).
+- Default weekly report schedule is Sunday at 09:00 store local time and can be changed via `reports.weekly_schedule` in store settings.
 - Daily sales summaries are incrementally refreshed from `ORDER_CREATED` ingest events.
 
 Event types supported: ORDER_CREATED, SHIFT_CLOSED.

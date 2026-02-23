@@ -517,6 +517,29 @@ paths:
                           weekly_sales_reports:
                             type: array
                             items: { $ref: '#/components/schemas/WeeklySalesReport' }
+  /api/v1/stores/{store_id}/reports/weekly_sales_reports/trigger:
+    post:
+      summary: Manually trigger weekly sales report generation
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+        - in: query
+          name: week_start_date
+          required: false
+          schema: { type: string, format: date }
+          description: Optional Monday date (YYYY-MM-DD) for the report week.
+      responses:
+        '200':
+          description: Weekly report generated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/WeeklySalesReport'
+        '422': { $ref: '#/components/responses/ValidationError' }
 
   /api/v1/stores/{store_id}/reports/weekly_sales_reports/{id}:
     get:
@@ -1110,7 +1133,23 @@ components:
                         - type: 'null'
                   required: [enabled]
               required: [telegram]
-          required: [general, notifications]
+            reports:
+              type: object
+              additionalProperties: false
+              properties:
+                weekly_schedule:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    day_of_week:
+                      type: string
+                      enum: [sunday, monday, tuesday, wednesday, thursday, friday, saturday]
+                    time:
+                      type: string
+                      pattern: '^(?:[01]\\d|2[0-3]):[0-5]\\d$'
+                  required: [day_of_week, time]
+              required: [weekly_schedule]
+          required: [general, notifications, reports]
 
     StoreSettingUpdate:
       type: object
@@ -1134,6 +1173,20 @@ components:
                   anyOf:
                     - type: string
                     - type: 'null'
+        reports:
+          type: object
+          additionalProperties: false
+          properties:
+            weekly_schedule:
+              type: object
+              additionalProperties: false
+              properties:
+                day_of_week:
+                  type: string
+                  enum: [sunday, monday, tuesday, wednesday, thursday, friday, saturday]
+                time:
+                  type: string
+                  pattern: '^(?:[01]\\d|2[0-3]):[0-5]\\d$'
 
     StoreClient:
       type: object

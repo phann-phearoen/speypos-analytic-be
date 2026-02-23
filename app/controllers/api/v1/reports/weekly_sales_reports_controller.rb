@@ -4,7 +4,8 @@ module Api
       class WeeklySalesReportsController < ApplicationController
         before_action :authenticate_user!
         before_action :set_store
-        before_action -> { require_store_member!(@store) }
+        before_action -> { require_store_member!(@store) }, only: %i[index show]
+        before_action -> { require_store_owner!(@store) }, only: :trigger
         before_action :set_report, only: :show
 
         def index
@@ -26,6 +27,30 @@ module Api
           )
         end
 
+        def trigger
+          report = ::Reports::WeeklySalesReportGenerator.new(
+            store: @store,
+            week_start_date: target_week_start_date
+          ).call
+
+          if @store.setting&.telegram_configured?
+            ::Notifications::TelegramReportSender.new(weekly_sales_report: report).call
+          end
+
+          render_success(
+            base_payload(report),
+            status: :ok,
+            meta: { required_role: "owner", allowed_actions: %w[trigger] }
+          )
+        rescue ArgumentError
+          render_error(
+            code: "invalid_week_start_date",
+            message: "Validation failed",
+            details: ["week_start_date must be a valid YYYY-MM-DD date"],
+            status: :unprocessable_entity
+          )
+        end
+
         private
 
         def set_store
@@ -34,6 +59,24 @@ module Api
 
         def set_report
           @report = @store.weekly_sales_reports.find(params[:id])
+        end
+
+        def target_week_start_date
+          return previous_week_start_date if params[:week_start_date].blank?
+
+          week_start_date = Date.iso8601(params[:week_start_date])
+          raise ArgumentError unless week_start_date.monday?
+
+          week_start_date
+        end
+
+        def previous_week_start_date
+          local_date = Time.current.in_time_zone(store_timezone).to_date
+          local_date.beginning_of_week(:monday) - 7.days
+        end
+
+        def store_timezone
+          ActiveSupport::TimeZone[@store.timezone] || ActiveSupport::TimeZone["UTC"]
         end
 
         def base_payload(report)

@@ -15,4 +15,4 @@ production:
     schedule: every hour at minute 12
   generate_weekly_sales_reports:
     class: GenerateWeeklySalesReportJob
-    schedule: every hour at minute 0
+    schedule: every minute

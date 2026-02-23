@@ -1,10 +1,16 @@
 class StoreSetting < ApplicationRecord
   DEFAULT_CURRENCY = "USD".freeze
   DEFAULT_LANGUAGE = "en".freeze
-  SUPPORTED_TOP_LEVEL_KEYS = %w[general notifications].freeze
+  DEFAULT_WEEKLY_REPORT_DAY = "sunday".freeze
+  DEFAULT_WEEKLY_REPORT_TIME = "09:00".freeze
+  WEEKLY_REPORT_DAYS = %w[sunday monday tuesday wednesday thursday friday saturday].freeze
+
+  SUPPORTED_TOP_LEVEL_KEYS = %w[general notifications reports].freeze
   SUPPORTED_GENERAL_KEYS = %w[currency language].freeze
   SUPPORTED_NOTIFICATION_KEYS = %w[telegram].freeze
   SUPPORTED_TELEGRAM_KEYS = %w[enabled chat_id].freeze
+  SUPPORTED_REPORT_KEYS = %w[weekly_schedule].freeze
+  SUPPORTED_WEEKLY_SCHEDULE_KEYS = %w[day_of_week time].freeze
 
   belongs_to :store
 
@@ -42,6 +48,23 @@ class StoreSetting < ApplicationRecord
     telegram_enabled? && telegram_chat_id.present?
   end
 
+  def weekly_report_day_of_week
+    normalized_settings.dig("reports", "weekly_schedule", "day_of_week")
+  end
+
+  def weekly_report_time
+    normalized_settings.dig("reports", "weekly_schedule", "time")
+  end
+
+  def weekly_report_scheduled_for?(local_time)
+    return false unless local_time.respond_to?(:wday)
+
+    day_match = local_time.wday == WEEKLY_REPORT_DAYS.index(weekly_report_day_of_week)
+    hour, minute = weekly_report_time.split(":").map(&:to_i)
+
+    day_match && local_time.hour == hour && local_time.min == minute
+  end
+
   private
 
   def normalize_settings
@@ -51,9 +74,16 @@ class StoreSetting < ApplicationRecord
   def canonicalize_settings(data)
     canonical = data.deep_dup
     telegram = canonical.dig("notifications", "telegram")
-    return canonical unless telegram.is_a?(Hash)
+    if telegram.is_a?(Hash)
+      telegram["enabled"] = ActiveModel::Type::Boolean.new.cast(telegram["enabled"])
+    end
 
-    telegram["enabled"] = ActiveModel::Type::Boolean.new.cast(telegram["enabled"])
+    weekly_schedule = canonical.dig("reports", "weekly_schedule")
+    if weekly_schedule.is_a?(Hash)
+      weekly_schedule["day_of_week"] = weekly_schedule["day_of_week"].to_s.downcase if weekly_schedule.key?("day_of_week")
+      weekly_schedule["time"] = normalize_time_string(weekly_schedule["time"])
+    end
+
     canonical
   end
 
@@ -79,6 +109,15 @@ class StoreSetting < ApplicationRecord
 
     validate_allowed_keys(notifications.keys, SUPPORTED_NOTIFICATION_KEYS, "settings.notifications")
     validate_telegram(notifications["telegram"])
+
+    reports = data["reports"]
+    if !reports.is_a?(Hash)
+      errors.add(:settings, "reports must be an object")
+      return
+    end
+
+    validate_allowed_keys(reports.keys, SUPPORTED_REPORT_KEYS, "settings.reports")
+    validate_weekly_schedule(reports["weekly_schedule"])
   end
 
   def validate_telegram(telegram)
@@ -94,6 +133,25 @@ class StoreSetting < ApplicationRecord
 
     errors.add(:settings, "notifications.telegram.enabled must be true or false") unless [true, false].include?(enabled)
     errors.add(:settings, "notifications.telegram.chat_id is required when telegram is enabled") if enabled && chat_id.blank?
+  end
+
+  def validate_weekly_schedule(weekly_schedule)
+    if !weekly_schedule.is_a?(Hash)
+      errors.add(:settings, "reports.weekly_schedule must be an object")
+      return
+    end
+
+    validate_allowed_keys(weekly_schedule.keys, SUPPORTED_WEEKLY_SCHEDULE_KEYS, "settings.reports.weekly_schedule")
+
+    day_of_week = weekly_schedule["day_of_week"]
+    unless day_of_week.is_a?(String) && WEEKLY_REPORT_DAYS.include?(day_of_week)
+      errors.add(:settings, "reports.weekly_schedule.day_of_week must be one of: #{WEEKLY_REPORT_DAYS.join(", ")}")
+    end
+
+    time = weekly_schedule["time"]
+    unless time.is_a?(String) && time.match?(/\A(?:[01]\d|2[0-3]):[0-5]\d\z/)
+      errors.add(:settings, "reports.weekly_schedule.time must be in HH:MM 24-hour format")
+    end
   end
 
   def validate_currency(currency)
@@ -126,8 +184,22 @@ class StoreSetting < ApplicationRecord
           "enabled" => false,
           "chat_id" => nil
         }
+      },
+      "reports" => {
+        "weekly_schedule" => {
+          "day_of_week" => DEFAULT_WEEKLY_REPORT_DAY,
+          "time" => DEFAULT_WEEKLY_REPORT_TIME
+        }
       }
     }
+  end
+
+  def normalize_time_string(raw)
+    return raw unless raw.is_a?(String)
+    return raw unless raw.match?(/\A\d{1,2}:\d{2}\z/)
+
+    hour, minute = raw.split(":")
+    format("%02d:%02d", hour.to_i, minute.to_i)
   end
 
   def deep_merge_hashes(base_hash, incoming_hash)

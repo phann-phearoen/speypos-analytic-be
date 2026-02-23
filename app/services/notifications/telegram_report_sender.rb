@@ -1,4 +1,5 @@
 require "net/http"
+require "openssl"
 
 module Notifications
   class TelegramReportSender
@@ -11,10 +12,16 @@ module Notifications
 
     def call
       setting = weekly_sales_report.store.setting
-      return false unless setting&.telegram_configured?
+      unless setting&.telegram_configured?
+        Rails.logger.info("telegram_report_skipped store_id=#{weekly_sales_report.store_id} report_id=#{weekly_sales_report.id} reason=telegram_not_configured")
+        return false
+      end
 
-      bot_token = ENV["TELEGRAM_BOT_TOKEN"]
-      return false if bot_token.blank?
+      bot_token = ENV.fetch("TELEGRAM_BOT_TOKEN", nil)
+      if bot_token.blank?
+        Rails.logger.warn("telegram_report_skipped store_id=#{weekly_sales_report.store_id} report_id=#{weekly_sales_report.id} reason=missing_bot_token")
+        return false
+      end
 
       uri = URI.parse("#{TELEGRAM_API_URL}/bot#{bot_token}/sendMessage")
       payload = {
@@ -27,11 +34,17 @@ module Notifications
       request["Content-Type"] = "application/json"
       request.body = payload.to_json
 
-      response = http_adapter.start(uri.host, uri.port, use_ssl: uri.scheme == "https") do |http|
+      response = http_adapter.start(uri.host, uri.port, **http_start_options(uri)) do |http|
         http.request(request)
       end
+      if response.is_a?(Net::HTTPSuccess)
+        Rails.logger.info("telegram_report_delivered store_id=#{weekly_sales_report.store_id} report_id=#{weekly_sales_report.id} response_code=#{response.code}")
+        return true
+      end
 
-      response.is_a?(Net::HTTPSuccess)
+      Rails.logger.warn("telegram_report_delivery_failed store_id=#{weekly_sales_report.store_id} report_id=#{weekly_sales_report.id} response_code=#{response.code} response_body=#{response.body}")
+
+      false
     rescue StandardError => e
       Rails.logger.error("telegram_weekly_report_error store_id=#{weekly_sales_report.store_id} report_id=#{weekly_sales_report.id} error=#{e.class}: #{e.message}")
       false
@@ -40,6 +53,28 @@ module Notifications
     private
 
     attr_reader :weekly_sales_report, :http_adapter
+
+    def http_start_options(uri)
+      options = { use_ssl: uri.scheme == "https" }
+      return options unless options[:use_ssl]
+
+      ca_file = ENV["TELEGRAM_SSL_CA_FILE"].presence
+      if ca_file.present?
+        options[:verify_mode] = OpenSSL::SSL::VERIFY_PEER
+        options[:ca_file] = ca_file
+      elsif disable_ssl_verify_for_telegram?
+        options[:verify_mode] = OpenSSL::SSL::VERIFY_NONE
+        Rails.logger.warn("telegram_ssl_verification_disabled env=development store_id=#{weekly_sales_report.store_id} report_id=#{weekly_sales_report.id}")
+      end
+
+      options
+    end
+
+    def disable_ssl_verify_for_telegram?
+      return false unless Rails.env.development?
+
+      ActiveModel::Type::Boolean.new.cast(ENV["TELEGRAM_DISABLE_SSL_VERIFY"])
+    end
 
     def message_body
       top_items = weekly_sales_report.weekly_menu_item_sales.order(quantity_sold: :desc, id: :asc).limit(5)

@@ -40,7 +40,11 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :stores, only: [] do
         namespace :reports do
-          resources :weekly_sales_reports, only: %i[index show]
+          resources :weekly_sales_reports, only: %i[index show] do
+            collection do
+              post :trigger
+            end
+          end
         end
 
         namespace :dashboard do

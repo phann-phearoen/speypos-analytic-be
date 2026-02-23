@@ -9,6 +9,10 @@ store_one_settings:
       telegram:
         enabled: true
         chat_id: "123456"
+    reports:
+      weekly_schedule:
+        day_of_week: sunday
+        time: "09:00"
 
 store_two_settings:
   id: <%= ActiveRecord::FixtureSet.identify(:store_two_settings) %>
@@ -21,3 +25,7 @@ store_two_settings:
       telegram:
         enabled: false
         chat_id: "999999"
+    reports:
+      weekly_schedule:
+        day_of_week: sunday
+        time: "09:00"
