@@ -94,7 +94,7 @@ class IngredientAuditSessionsController < ApplicationController
   end
 
   def apply_status_filter(scope)
-    status = params[:status].to_s.strip.downcase
+    status = params[:active].to_s.downcase
     return scope if status.blank?
 
     return scope.where(active: true) if %w[active open true].include?(status)
