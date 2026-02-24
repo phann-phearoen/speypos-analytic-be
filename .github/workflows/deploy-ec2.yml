@@ -4,6 +4,7 @@ on:
   push:
     branches: [ production ]
     paths:
+      - '.github/workflows/deploy-ec2.yml'
       - 'app/**'
       - 'config/**'
       - 'db/**'
