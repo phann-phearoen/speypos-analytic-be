@@ -84,6 +84,42 @@ All calculations are computed on demand. The system is observational, not author
 3) Set up the database: `bin/rails db:prepare` (creates and migrates SQLite DBs).
 4) Run the test suite: `bin/rails test`.
 
+## Deployment (GitHub Actions → GHCR → Ubuntu EC2)
+This repo uses [deploy-ec2.yml](.github/workflows/deploy-ec2.yml) to build and deploy the container.
+
+### 1) One-time setup on Ubuntu EC2
+- Install Docker and ensure your SSH user can run Docker commands.
+- Ensure an application `.env` file exists on the EC2 host in the SSH user's home directory (the workflow runs `docker run --env-file .env ...`).
+- Open inbound TCP port `3000` in the EC2 security group (or put Nginx/ALB in front and map accordingly).
+
+### 2) Configure GitHub Secrets
+- `EC2_HOST`: Public IPv4 or DNS of the EC2 instance.
+- `EC2_USER`: SSH username on Ubuntu (often `ubuntu`).
+- `EC2_SSH_KEY`: Private SSH key used by Actions.
+
+No extra GHCR secret is required in the current workflow because it uses:
+- `github.actor` as GHCR username
+- `secrets.GITHUB_TOKEN` for GHCR push/pull authentication
+
+### 3) Configure GitHub Variables (optional)
+- None used by the current workflow.
+
+### 4) Trigger deploy
+- Push to `production` branch.
+- Workflow runs only when changed files include one of:
+  - `.github/workflows/deploy-ec2.yml`
+  - `app/**`, `config/**`, `db/**`, `lib/**`
+  - `Dockerfile`, `Gemfile`, `Gemfile.lock`
+- Workflow steps:
+	1. Build `linux/amd64` image.
+	2. Push image to GHCR as `ghcr.io/<owner>/<repo>:<sha>`.
+	3. SSH into EC2 and run:
+	   - `docker login ghcr.io -u <github-actor> -p <github-token>`
+	   - `docker pull ghcr.io/<owner>/<repo>:<sha>`
+	   - replace container `speypos-cloud`
+	   - `docker run -d --name speypos-cloud --env-file .env -p 3000:3000 ghcr.io/<owner>/<repo>:<sha>`
+	   - `docker system prune -f`
+
 ## Notifications
 - Notification settings are store-owned configuration values.
 - Set `TELEGRAM_BOT_TOKEN` to enable Telegram weekly report delivery.
