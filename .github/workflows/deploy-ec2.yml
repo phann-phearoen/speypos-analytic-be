@@ -49,9 +49,13 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            sudo mkdir -p /opt/speypos/db
+            sudo chown 1000:1000 /opt/speypos/db
             docker login ghcr.io -u ${{ github.actor }} -p ${{ secrets.GITHUB_TOKEN }}
             docker pull ghcr.io/${{ github.repository }}:${{ github.sha }}
             docker stop speypos-cloud || true
             docker rm speypos-cloud || true
-            docker run -d --name speypos-cloud --env-file .env -p 3000:3000 ghcr.io/${{ github.repository }}:${{ github.sha }}
+            docker run -d --name speypos-cloud --env-file .env -p 3000:3000 \
+              -v /opt/speypos/db:/rails/db \
+              ghcr.io/${{ github.repository }}:${{ github.sha }}
             docker system prune -f
