@@ -14,3 +14,13 @@ cappuccino:
   menu_item_projection: cappuccino_existing
   ingredient_tracker: one
   quantity: 1.0
+
+custom_temp:
+  menu_item_projection: custom_temp
+  ingredient_tracker: one
+  quantity: 0.25
+
+topping_shot:
+  menu_item_projection: topping_shot
+  ingredient_tracker: one
+  quantity: 0.5

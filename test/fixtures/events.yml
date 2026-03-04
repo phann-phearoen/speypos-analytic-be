@@ -56,3 +56,30 @@ order_with_items_second_batch:
         unit_price: 3000
         total_price: 3000
   occurred_at: 2026-02-03 09:00:00
+
+order_with_modifiers:
+  store: one
+  event_batch: order_batch
+  event_type: ORDER_CREATED
+  payload:
+    total: 9000
+    items:
+      - menu_item_id: LATTE
+        name: Cafe Latte
+        quantity: 1
+        unit_price: 7000
+        total_price: 7000
+        customizations:
+          - id: CUSTOM_TEMP
+            name: Temp
+            value: Iced
+          - name: Sugar
+            value: 50%
+        toppings:
+          - topping_option_id: TOP_SHOT
+            name: Extra Shot
+            quantity: 2
+          - id: TOP_CINNAMON
+            name: Cinnamon
+            quantity: 1
+  occurred_at: 2026-02-03 10:00:00

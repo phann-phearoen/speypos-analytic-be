@@ -6,13 +6,13 @@ class IngredientAuditSessionTest < ActiveSupport::TestCase
   test "calculates expected_consumption correctly" do
     session = ingredient_audit_sessions(:active_coffee_audit)
 
-    assert_in_delta 3.0, session.expected_consumption.to_f, 0.0001
+    assert_in_delta 4.25, session.expected_consumption.to_f, 0.0001
   end
 
   test "calculates estimated_remaining correctly" do
     session = ingredient_audit_sessions(:active_coffee_audit)
 
-    assert_in_delta 7.0, session.estimated_remaining.to_f, 0.0001
+    assert_in_delta 5.75, session.estimated_remaining.to_f, 0.0001
   end
 
   test "ignores orders before start_date" do
@@ -24,7 +24,7 @@ class IngredientAuditSessionTest < ActiveSupport::TestCase
       active: true
     )
 
-    assert_in_delta 1.0, session.expected_consumption.to_f, 0.0001
+    assert_in_delta 2.25, session.expected_consumption.to_f, 0.0001
   end
 
   test "ignores orders after ended_at" do

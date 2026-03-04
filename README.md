@@ -23,8 +23,8 @@ Rails API backend for SpeyPOS Cloud. The system ingests append-only events from 
 
 ## Configuration APIs (owner-only, per store)
 - `POST/GET /stores/:store_id/ingredient_trackers` create/list trackers with `name` and `base_unit`.
-- `POST/GET /stores/:store_id/menu_item_projections` create/list projections with `external_menu_item_id` and `display_name`.
-- `GET /stores/:store_id/menu_item_projections/suggestions` returns candidate projections inferred from recent order events (`items[].menu_item_id`/`name`), with counts and first/last seen timestamps.
+- `POST/GET /stores/:store_id/menu_item_projections` create/list projections with `external_menu_item_id`, `display_name`, and `projection_type` (`menu_item`, `customization`, `topping`).
+- `GET /stores/:store_id/menu_item_projections/suggestions` returns candidate projections inferred from recent order events (`items[]` plus `customizations[]` and `toppings[]`), with counts and first/last seen timestamps.
 - `POST /stores/:store_id/menu_item_projections/accept_suggestions` bulk-creates missing projections from suggestions; supports `dry_run` (default false) and `overwrite_display_name` (default false). Existing projections are not renamed unless overwrite is true; provenance timestamps are updated.
 - `POST/GET /stores/:store_id/menu_item_mappings` create/list mappings between projections and trackers with `quantity`; mappings are append-only and store-scoped.
 - `POST/GET/PATCH/DELETE /stores/:store_id/ingredient_audit_sessions` manage owner-driven audit sessions.
@@ -49,7 +49,7 @@ Event types supported: ORDER_CREATED, SHIFT_CLOSED.
 - Audit sessions are optional and owner-controlled.
 
 Audit formula:
-- `expected_consumption = sum(order_item.quantity * mapping.quantity)` from `ORDER_CREATED` event items and `menu_item_tracker_mappings`.
+- `expected_consumption = sum(consumption_entry.quantity * mapping.quantity)` from `ORDER_CREATED` event items, customizations, toppings, and `menu_item_tracker_mappings`.
 - `estimated_remaining = initial_quantity - expected_consumption`.
 
 All calculations are computed on demand. The system is observational, not authoritative.

@@ -14,3 +14,15 @@ cappuccino_existing:
   store: one
   external_menu_item_id: CAPPUCCINO
   display_name: Cappuccino V1
+
+custom_temp:
+  store: one
+  external_menu_item_id: CUSTOM_TEMP
+  projection_type: customization
+  display_name: "Temp: Iced"
+
+topping_shot:
+  store: one
+  external_menu_item_id: TOP_SHOT
+  projection_type: topping
+  display_name: Extra Shot

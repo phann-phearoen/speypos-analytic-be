@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_23_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_03_090000) do
   create_table "daily_sales_summaries", force: :cascade do |t|
     t.date "business_date", null: false
     t.datetime "created_at", null: false
@@ -77,10 +77,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_23_100000) do
     t.string "external_menu_item_id", null: false
     t.datetime "first_seen_at"
     t.datetime "last_seen_at"
+    t.string "projection_type", default: "menu_item", null: false
     t.integer "store_id", null: false
     t.datetime "updated_at", null: false
     t.index ["created_from_batch_id"], name: "index_menu_item_projections_on_created_from_batch_id"
-    t.index ["store_id", "external_menu_item_id"], name: "index_menu_item_projections_on_store_and_external_id", unique: true
+    t.index ["store_id", "projection_type", "external_menu_item_id"], name: "index_menu_item_projections_on_store_and_type_and_external_id", unique: true
     t.index ["store_id"], name: "index_menu_item_projections_on_store_id"
   end
 

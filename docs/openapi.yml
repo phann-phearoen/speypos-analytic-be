@@ -249,6 +249,7 @@ paths:
   /stores/{store_id}/menu_item_projections/suggestions:
     get:
       summary: List suggested projections
+      description: Returns suggestion candidates with `exists` indicating whether a projection already exists for the same projection_type and external_menu_item_id.
       parameters:
         - $ref: '#/components/parameters/StoreId'
       responses:
@@ -273,6 +274,10 @@ paths:
               properties:
                 dry_run: { type: boolean }
                 overwrite_display_name: { type: boolean }
+                external_menu_item_ids:
+                  type: array
+                  items: { type: string }
+                  description: Optional allowlist of external_menu_item_id values to accept; when omitted, all suggestions are processed.
       responses:
         '200':
           description: Accepted suggestions result
@@ -1010,6 +1015,7 @@ components:
         payload:
           type: object
           additionalProperties: true
+          description: ORDER_CREATED payload may include items with customizations and toppings.
         occurred_at: { type: string, format: date-time }
       required: [event_type, payload, occurred_at]
 
@@ -1042,14 +1048,34 @@ components:
       properties:
         id: { type: integer }
         store_id: { type: integer }
+        projection_type:
+          type: string
+          enum: [menu_item, customization, topping]
         external_menu_item_id: { type: string }
         display_name: { type: string }
+        first_seen_at:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        last_seen_at:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        created_from_batch_id:
+          anyOf:
+            - type: integer
+            - type: 'null'
 
     MenuItemProjectionCreate:
       type: object
       properties:
         external_menu_item_id: { type: string }
         display_name: { type: string }
+        projection_type:
+          type: string
+          enum: [menu_item, customization, topping]
       required: [external_menu_item_id, display_name]
 
     MenuItemTrackerMapping:

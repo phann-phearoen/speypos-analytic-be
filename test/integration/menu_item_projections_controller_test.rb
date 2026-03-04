@@ -49,12 +49,18 @@ class MenuItemProjectionsControllerTest < ActionDispatch::IntegrationTest
 
     cappuccino = suggestions.find { |s| s["external_menu_item_id"] == "CAPPUCCINO" }
     americano = suggestions.find { |s| s["external_menu_item_id"] == "AMERICANO" }
+    custom_temp = suggestions.find { |s| s["external_menu_item_id"] == "customization:temp:iced" && s["projection_type"] == "customization" }
 
     assert_equal 3, cappuccino["occurrence_count"]
     assert_includes cappuccino["source_batch_ids"], event_batches(:one).id
     assert_includes cappuccino["source_batch_ids"], event_batches(:order_batch).id
     assert_equal "Cappuccino", cappuccino["display_name"]
+    assert_equal "menu_item", cappuccino["projection_type"]
+    assert_equal true, cappuccino["exists"]
     assert_equal 1, americano["occurrence_count"]
+    assert_equal false, americano["exists"]
+    assert_equal "Temp: Iced", custom_temp["display_name"]
+    assert_equal false, custom_temp["exists"]
   end
 
   test "accept_suggestions dry_run reports without creating" do
@@ -66,14 +72,14 @@ class MenuItemProjectionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     summary = response.parsed_body.fetch("data").fetch("summary")
-    assert_equal 1, summary.dig("counts", "created")
-    assert_equal 1, summary.dig("counts", "skipped")
+    assert_equal 5, summary.dig("counts", "created")
+    assert_equal 2, summary.dig("counts", "skipped")
   end
 
   test "accept_suggestions creates missing projections without overwriting" do
     cookie = login_user(email: users(:owner_main).email)
 
-    assert_difference -> { MenuItemProjection.count }, 1 do
+    assert_difference -> { MenuItemProjection.count }, 5 do
       post "/stores/#{stores(:one).id}/menu_item_projections/accept_suggestions", params: { dry_run: false }, headers: { "HTTP_COOKIE" => cookie }, as: :json
     end
 
@@ -86,12 +92,15 @@ class MenuItemProjectionsControllerTest < ActionDispatch::IntegrationTest
 
     americano = MenuItemProjection.find_by(external_menu_item_id: "AMERICANO", store: stores(:one))
     assert_equal "Americano", americano.display_name
+
+    latte = MenuItemProjection.find_by(external_menu_item_id: "LATTE", store: stores(:one))
+    assert_equal "Cafe Latte", latte.display_name
   end
 
   test "accept_suggestions can overwrite display name when flagged" do
     cookie = login_user(email: users(:owner_main).email)
 
-    assert_difference -> { MenuItemProjection.count }, 1 do
+    assert_difference -> { MenuItemProjection.count }, 5 do
       post "/stores/#{stores(:one).id}/menu_item_projections/accept_suggestions", params: { dry_run: false, overwrite_display_name: true }, headers: { "HTTP_COOKIE" => cookie }, as: :json
     end
 
@@ -99,5 +108,23 @@ class MenuItemProjectionsControllerTest < ActionDispatch::IntegrationTest
 
     cappuccino = menu_item_projections(:cappuccino_existing).reload
     assert_equal "Cappuccino", cappuccino.display_name
+  end
+
+  test "accept_suggestions supports external_menu_item_ids filter" do
+    cookie = login_user(email: users(:owner_main).email)
+
+    assert_no_difference -> { MenuItemProjection.count } do
+      post "/stores/#{stores(:one).id}/menu_item_projections/accept_suggestions",
+           params: { dry_run: true, external_menu_item_ids: ["AMERICANO"] },
+           headers: { "HTTP_COOKIE" => cookie },
+           as: :json
+    end
+
+    assert_response :success
+    summary = response.parsed_body.fetch("data").fetch("summary")
+
+    assert_equal 1, summary.dig("counts", "candidates")
+    assert_equal 1, summary.dig("counts", "created")
+    assert_equal 0, summary.dig("counts", "skipped")
   end
 end

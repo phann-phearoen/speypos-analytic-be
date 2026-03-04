@@ -65,10 +65,11 @@ event_contract:
   payload_shapes:
     ORDER_CREATED:
       required: [total]
-      optional: [void_rate_percent]
+      optional: [void_rate_percent, items]
       rules:
         total: numeric
         void_rate_percent: numeric if present
+        items: array of order items; each item may include customizations and toppings
     SHIFT_CLOSED:
       required_any: [yield_deviation_percent, yield_deviation]
       optional: [yield_deviation_percent, yield_deviation, void_rate_percent]
@@ -80,7 +81,7 @@ event_contract:
     POST /stores/123/event_batches/456/events
     Headers: { X-Api-Key: <api_key>, Content-Type: application/json }
     Body:
-      { "event": { "event_type": "ORDER_CREATED", "occurred_at": "2024-12-31T23:59:59Z", "payload": { "total": 185.40, "void_rate_percent": 1.5 } } }
+      { "event": { "event_type": "ORDER_CREATED", "occurred_at": "2024-12-31T23:59:59Z", "payload": { "total": 185.40, "void_rate_percent": 1.5, "items": [{ "menu_item_id": "LATTE", "name": "Cafe Latte", "quantity": 1, "customizations": [{ "id": "TEMP", "name": "Temp", "value": "Iced" }], "toppings": [{ "topping_option_id": "SHOT", "name": "Extra Shot", "quantity": 1 }] }] } } }
   validation_notes:
     - Store alignment is enforced: the event's store_id must match its batch store.
     - All numeric fields must parse as numbers; strings that cannot cast will be rejected.

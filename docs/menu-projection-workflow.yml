@@ -1,7 +1,7 @@
 # Menu Item Projections Workflow
 version: 1
 summary: |
-  Owner-driven flow to project POS menu items into the cloud from ORDER_CREATED events.
+  Owner-driven flow to project POS menu items, customizations, and toppings into the cloud from ORDER_CREATED events.
   Supports preview (suggestions) and bulk accept with overwrite/dry-run controls.
 authentication:
   user_role: owner
@@ -11,6 +11,7 @@ authentication:
 entities:
   projection:
     fields:
+      - projection_type: one of [menu_item, customization, topping]
       - external_menu_item_id: POS menu_item_id from order items
       - display_name: human-readable name
       - first_seen_at: earliest occurrence timestamp
@@ -28,7 +29,9 @@ endpoints:
       data:
         suggestions:
           - external_menu_item_id: string
+            projection_type: string
             display_name: string
+            exists: boolean # true when projection already exists for same projection_type + external_menu_item_id
             occurrence_count: integer
             first_seen_at: datetime
             last_seen_at: datetime
@@ -47,15 +50,16 @@ endpoints:
     body:
       dry_run: boolean (default false) # if true, reports only
       overwrite_display_name: boolean (default false) # if true, updates existing display_name
+      external_menu_item_ids: [string] (optional) # if provided, only these IDs are processed
     behavior:
       - Idempotent: reruns skip existing unless overwrite flag is set.
       - Non-destructive by default: no deletes; no renames without overwrite.
     response:
       data:
         summary:
-          created: [ { id?, external_menu_item_id, display_name } ]
-          updated: [ { id, external_menu_item_id, action: updated_display_name } ]
-          skipped: [ { id, external_menu_item_id, reason } ]
+          created: [ { id?, projection_type, external_menu_item_id, display_name } ]
+          updated: [ { id, projection_type, external_menu_item_id, action: updated_display_name } ]
+          skipped: [ { id, projection_type, external_menu_item_id, reason } ]
           extraction_errors: same shape as suggestions
           counts:
             candidates: integer
@@ -67,7 +71,8 @@ endpoints:
 notes:
   - Source of truth is order event items; events are immutable, so suggestions are deterministic per ingest state.
   - Quantity aggregation: sums item.quantity (defaults to 1 if missing/non-positive).
-  - Customizations/toppings are ignored for identity; mapping to ingredients stays manual via menu_item_mappings.
+  - Customizations and toppings are extracted into their own projection_type candidates.
+  - Mapping to ingredients stays manual via menu_item_mappings.
   - Overwrite flag lets POS-driven renames propagate intentionally.
 examples:
   suggestion_call:
@@ -76,7 +81,9 @@ examples:
       data:
         suggestions:
           - external_menu_item_id: "4e9e9270-588f-40a4-bf44-24f3c836685f"
+            projection_type: "menu_item"
             display_name: "Cafe Mocha"
+            exists: false
             occurrence_count: 12
             first_seen_at: "2026-02-12T11:29:34Z"
             last_seen_at: "2026-02-12T13:45:10Z"
@@ -86,14 +93,14 @@ examples:
     request:
       method: POST
       path: /stores/123/menu_item_projections/accept_suggestions
-      body: { dry_run: false, overwrite_display_name: false }
+      body: { dry_run: false, overwrite_display_name: false, external_menu_item_ids: ["CAPPUCCINO", "AMERICANO"] }
     response:
       data:
         summary:
           created:
-            - { id: 90, external_menu_item_id: "4e9e9270-588f-40a4-bf44-24f3c836685f", display_name: "Cafe Mocha" }
+            - { id: 90, projection_type: "menu_item", external_menu_item_id: "4e9e9270-588f-40a4-bf44-24f3c836685f", display_name: "Cafe Mocha" }
           updated: []
           skipped:
-            - { id: 12, external_menu_item_id: "CAPPUCCINO", reason: "already_exists" }
+            - { id: 12, projection_type: "menu_item", external_menu_item_id: "CAPPUCCINO", reason: "already_exists" }
           extraction_errors: []
           counts: { candidates: 2, created: 1, updated: 0, skipped: 1 }

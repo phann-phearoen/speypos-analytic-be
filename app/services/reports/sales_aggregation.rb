@@ -65,6 +65,7 @@ module Reports
         JOIN json_each(e.payload, '$.items') item
         JOIN menu_item_projections p
           ON p.store_id = e.store_id
+         AND p.projection_type = 'menu_item'
          AND p.external_menu_item_id = COALESCE(
               CAST(json_extract(item.value, '$.menu_item_id') AS TEXT),
               CAST(json_extract(item.value, '$.external_menu_item_id') AS TEXT)

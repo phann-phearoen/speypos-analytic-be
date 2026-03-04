@@ -10,9 +10,9 @@ class WeeklySalesReportGeneratorTest < ActiveSupport::TestCase
 
     assert_equal Date.new(2026, 2, 2), report.week_start_date
     assert_equal Date.new(2026, 2, 8), report.week_end_date
-    assert_in_delta 8010.0, report.total_sales_amount.to_f, 0.001
-    assert_equal 3, report.total_orders_count
-    assert_equal 4, report.total_items_sold
+    assert_in_delta 17010.0, report.total_sales_amount.to_f, 0.001
+    assert_equal 4, report.total_orders_count
+    assert_equal 5, report.total_items_sold
 
     capp = report.weekly_menu_item_sales.joins(:menu_item_projection).find_by(menu_item_projections: { external_menu_item_id: "CAPPUCCINO" })
     amer = report.weekly_menu_item_sales.joins(:menu_item_projection).find_by(menu_item_projections: { external_menu_item_id: "AMERICANO" })

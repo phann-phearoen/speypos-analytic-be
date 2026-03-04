@@ -19,7 +19,7 @@ class ApiV1DashboardSalesControllerTest < ActionDispatch::IntegrationTest
     get "/api/v1/stores/#{store.id}/dashboard/sales", params: { start_date: "2026-02-02", end_date: "2026-02-03" }, headers: { "HTTP_COOKIE" => cookie }
 
     assert_response :success
-    assert_equal 3, response.parsed_body.dig("data", "total_orders_count")
+    assert_equal 4, response.parsed_body.dig("data", "total_orders_count")
     assert_equal 2, response.parsed_body.dig("data", "daily_sales_trend").size
   end
 end
