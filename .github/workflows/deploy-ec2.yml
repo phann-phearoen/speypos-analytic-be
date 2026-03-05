@@ -12,6 +12,7 @@ on:
       - 'Dockerfile'
       - 'Gemfile'
       - 'Gemfile.lock'
+      - 'bin/docker-entrypoint'
 
 jobs:
   build_and_push:
