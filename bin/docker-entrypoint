@@ -3,7 +3,12 @@
 # If running the rails server then create or migrate existing databases
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
   ./bin/rails db:prepare
-  ./bin/rails db:queue:prepare
+  if ./bin/rails --tasks | grep -q "^db:queue:prepare"; then
+    ./bin/rails db:queue:prepare
+  else
+    ./bin/rails db:create:queue
+    ./bin/rails db:migrate:queue
+  fi
 fi
 
 exec "${@}"
