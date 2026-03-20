@@ -5,6 +5,11 @@ service: speypos_cloud
 image: speypos_cloud
 
 # Deploy to these servers.
+# For spiky workloads (e.g. concurrent shift closes), run the job worker on a
+# separate host so you can right-size each role independently:
+#   web  — a small instance; handles HTTP ingress only
+#   job  — a separate instance that you can scale up (or swap for spot/preemptible)
+#          during shift-close windows, then scale down when idle
 servers:
   web:
     - 192.168.0.1
@@ -43,10 +48,14 @@ env:
   clear:
     # Run the Solid Queue Supervisor inside the web server's Puma process to do jobs.
     # When you start using multiple servers, you should split out job processing to a dedicated machine.
+    # Set to false and enable the `job:` server role above to separate scaling concerns.
     SOLID_QUEUE_IN_PUMA: true
 
     # Set number of processes dedicated to Solid Queue (default: 1)
     # JOB_CONCURRENCY: 3
+
+    # Cap concurrent report/aggregation jobs to prevent DB pressure during shift-close bursts.
+    REPORT_JOB_CONCURRENCY: 2
 
     # Set number of cores available to the application on each server (default: 1).
     # WEB_CONCURRENCY: 2
