@@ -3,10 +3,17 @@ default: &default
     - polling_interval: 1
       batch_size: 500
   workers:
-    - queues: "*"
+    - queues: "default"
       threads: 3
       processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
       polling_interval: 0.1
+    # Dedicated worker for report/aggregation jobs. Capped at 2 threads so that
+    # concurrent shift-close bursts drain at a controlled rate instead of
+    # spiking DB load. Raise REPORT_JOB_CONCURRENCY to drain faster if needed.
+    - queues: "reports"
+      threads: <%= ENV.fetch("REPORT_JOB_CONCURRENCY", 2) %>
+      processes: 1
+      polling_interval: 1
 
 development:
   <<: *default
