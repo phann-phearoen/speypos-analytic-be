@@ -59,4 +59,4 @@ jobs:
             docker run -d --name speypos-cloud --env-file .env -p 3000:3000 \
               -v /opt/speypos/db:/rails/storage \
               ghcr.io/${{ github.repository }}:${{ github.sha }}
-            docker system prune -f
+            docker system prune -af --all
