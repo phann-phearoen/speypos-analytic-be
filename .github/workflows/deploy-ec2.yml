@@ -57,6 +57,7 @@ jobs:
             docker stop speypos-cloud || true
             docker rm speypos-cloud || true
             docker run -d --name speypos-cloud --env-file .env -p 3000:3000 \
+              --restart unless-stopped \
               -v /opt/speypos/db:/rails/storage \
               ghcr.io/${{ github.repository }}:${{ github.sha }}
             docker system prune -af --all
