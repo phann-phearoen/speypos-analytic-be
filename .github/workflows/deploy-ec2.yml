@@ -39,7 +39,7 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+          tags: ghcr.io/${{ github.repository }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
       
@@ -53,11 +53,11 @@ jobs:
             sudo mkdir -p /opt/speypos/db
             sudo chown 1000:1000 /opt/speypos/db
             docker login ghcr.io -u ${{ github.actor }} -p ${{ secrets.GITHUB_TOKEN }}
-            docker pull ghcr.io/${{ github.repository }}:${{ github.sha }}
+            docker pull ghcr.io/${{ github.repository }}:latest
             docker stop speypos-cloud || true
             docker rm speypos-cloud || true
             docker run -d --name speypos-cloud --env-file .env -p 3000:3000 \
               --restart unless-stopped \
               -v /opt/speypos/db:/rails/storage \
-              ghcr.io/${{ github.repository }}:${{ github.sha }}
+              ghcr.io/${{ github.repository }}:latest
             docker system prune -af --all
