@@ -43,7 +43,12 @@ jobs:
           tags: ghcr.io/${{ github.repository }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      
+  
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+    needs: build_and_push
+    steps:
       - name: Deploy to EC2
         uses: appleboy/ssh-action@v1
         with:
@@ -58,7 +63,9 @@ jobs:
             docker pull ghcr.io/${{ github.repository }}:latest
             docker stop speypos-cloud || true
             docker rm speypos-cloud || true
-            docker run -d --name speypos-cloud --env-file .env -p 3000:3000 \
+            docker run -d --name speypos-cloud \
+              --env-file .env \
+              --port 3000:3000 \
               --restart unless-stopped \
               -v /opt/speypos/db:/rails/storage \
               ghcr.io/${{ github.repository }}:latest
