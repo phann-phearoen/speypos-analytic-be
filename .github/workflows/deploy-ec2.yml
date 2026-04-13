@@ -38,6 +38,7 @@ jobs:
         with:
           context: .
           file: ./Dockerfile
+          platforms: linux/arm64
           push: true
           tags: ghcr.io/${{ github.repository }}:latest
           cache-from: type=gha
@@ -50,6 +51,7 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            set -e
             sudo mkdir -p /opt/speypos/db
             sudo chown 1000:1000 /opt/speypos/db
             docker login ghcr.io -u ${{ github.actor }} -p ${{ secrets.GITHUB_TOKEN }}
