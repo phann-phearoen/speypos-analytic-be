@@ -60,8 +60,8 @@ jobs:
             sudo chown 1000:1000 /opt/speypos/db
             docker login ghcr.io -u ${{ github.actor }} -p ${{ secrets.GITHUB_TOKEN }}
             docker pull ghcr.io/${{ github.repository }}:latest
-            docker stop speypos-cloud || true
-            docker rm speypos-cloud || true
+            docker stop speypos-cloud 2>/dev/null || true
+            docker rm speypos-cloud 2>/dev/null || true
             docker run -d --name speypos-cloud \
               --env-file .env \
               --port 3000:3000 \
