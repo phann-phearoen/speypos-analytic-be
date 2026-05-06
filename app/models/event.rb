@@ -67,8 +67,18 @@ class Event < ApplicationRecord
   end
 
   def enqueue_daily_summary_refresh
-    RefreshDailySalesSummaryJob.perform_later(id)
+    business_date = occurred_at.in_time_zone(store.timezone).to_date
+    cache_key = "summary_refresh_pending:#{store_id}:#{business_date}"
+
+    # Atomic deduplication: `write(..., unless_exist: true)` maps to a single
+    # INSERT OR IGNORE in Solid Cache, so only one Puma thread wins even under
+    # concurrent shift-close bursts. The winner enqueues the delayed job;
+    # all others are no-ops.
+    written = Rails.cache.write(cache_key, true, expires_in: 2.minutes, unless_exist: true)
+    if written
+      RefreshDailySalesSummaryJob.set(wait: 90.seconds).perform_later(store_id, occurred_at.iso8601)
+    end
   rescue StandardError => e
-    Rails.logger.error("daily_summary_enqueue_error event_id=#{id} error=#{e.class}: #{e.message}")
+    Rails.logger.error("daily_summary_enqueue_error store_id=#{store_id} error=#{e.class}: #{e.message}")
   end
 end

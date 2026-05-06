@@ -39,10 +39,15 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+          tags: ghcr.io/${{ github.repository }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      
+  
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+    needs: build_and_push
+    steps:
       - name: Deploy to EC2
         uses: appleboy/ssh-action@v1
         with:
@@ -50,13 +55,17 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            set -e
             sudo mkdir -p /opt/speypos/db
             sudo chown 1000:1000 /opt/speypos/db
             docker login ghcr.io -u ${{ github.actor }} -p ${{ secrets.GITHUB_TOKEN }}
-            docker pull ghcr.io/${{ github.repository }}:${{ github.sha }}
-            docker stop speypos-cloud || true
-            docker rm speypos-cloud || true
-            docker run -d --name speypos-cloud --env-file .env -p 3000:3000 \
+            docker pull ghcr.io/${{ github.repository }}:latest
+            docker stop speypos-cloud 2>/dev/null || true
+            docker rm speypos-cloud 2>/dev/null || true
+            docker run -d --name speypos-cloud \
+              --env-file .env \
+              -p 3000:3000 \
+              --restart unless-stopped \
               -v /opt/speypos/db:/rails/storage \
-              ghcr.io/${{ github.repository }}:${{ github.sha }}
-            docker system prune -f
+              ghcr.io/${{ github.repository }}:latest
+            docker system prune -af --all
