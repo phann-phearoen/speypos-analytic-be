@@ -17,7 +17,7 @@ on:
 jobs:
   build_and_push:
     name: Build and Push GHCR Image
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
 
     steps:
       - name: Checkout code
@@ -45,7 +45,7 @@ jobs:
   
   deploy:
     name: Deploy to EC2
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     needs: build_and_push
     steps:
       - name: Deploy to EC2
