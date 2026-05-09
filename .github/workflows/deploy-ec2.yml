@@ -64,7 +64,7 @@ jobs:
             docker rm speypos-cloud 2>/dev/null || true
             docker run -d --name speypos-cloud \
               --env-file .env \
-              -p 3000:3000 \
+              -p 3001:3000 \
               --restart unless-stopped \
               -v /opt/speypos/db:/rails/storage \
               ghcr.io/${{ github.repository }}:latest
