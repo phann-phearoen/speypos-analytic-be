@@ -1,0 +1,41 @@
+{
+  "chunks": [
+    [
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/config/bundler-audit.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/config/cable.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/config/cache.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/config/database.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/config/deploy.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/config/queue.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/config/recurring.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/docs/ec2-database-backup-restore.md",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/docs/frontend_blueprint.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/docs/ingredient-audit-engine.md",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/docs/menu-projection-workflow.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/docs/openapi.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/docs/pos-client-link.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/docs/store-settings.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/test/fixtures/event_batches.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/test/fixtures/events.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/test/fixtures/ingredient_audit_sessions.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/test/fixtures/ingredient_trackers.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/test/fixtures/menu_item_projections.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/test/fixtures/menu_item_tracker_mappings.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/test/fixtures/store_clients.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/test/fixtures/store_settings.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/test/fixtures/store_users.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/test/fixtures/stores.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/test/fixtures/users.yml"
+    ],
+    [
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/.github/copilot-instructions.md",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/.github/dependabot.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/.github/workflows/ci.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/.github/workflows/deploy-ec2.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/.rubocop.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/README.md",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/config/locales/en.yml",
+      "/Users/phearoenphann/Ryong/speypos-analytic/analytic-be/public/robots.txt"
+    ]
+  ]
+}
