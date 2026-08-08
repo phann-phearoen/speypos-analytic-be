@@ -1,0 +1,1 @@
+{"nodes": [{"id": "config_bundler_audit_security_audit_policy", "label": "Bundler Audit Ignore Policy", "file_type": "code", "source_file": "config/bundler-audit.yml", "source_location": null, "source_url": null, "captured_at": null, "author": null, "contributor": null}], "edges": [], "hyperedges": []}
